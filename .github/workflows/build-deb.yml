@@ -55,7 +55,25 @@ jobs:
           find 5iq_spoofer/packages 5iq_ios_daemon/packages 5iq_change_app/packages -name "*.deb" -exec cp {} dist_deb/ \; 2>/dev/null || true
           ls -la dist_deb/
 
-      - name: Upload .deb packages
+      - name: Upload 5iQSpoofer (.deb)
+        uses: actions/upload-artifact@v4
+        with:
+          name: 5iq-spoofer-deb
+          path: 5iq_spoofer/packages/*.deb
+
+      - name: Upload 5iQ iOS Daemon (.deb)
+        uses: actions/upload-artifact@v4
+        with:
+          name: 5iq-ios-daemon-deb
+          path: 5iq_ios_daemon/packages/*.deb
+
+      - name: Upload 5iQ Change Device App (.deb)
+        uses: actions/upload-artifact@v4
+        with:
+          name: 5iq-change-device-deb
+          path: 5iq_change_app/packages/*.deb
+
+      - name: Upload All .deb Packages
         uses: actions/upload-artifact@v4
         with:
           name: 5iq-ios-deb-packages
