@@ -48,10 +48,13 @@ jobs:
         run: |
           cd 5iq_change_app
           make package FINALPACKAGE=1
-          APP_DIR=$(find .theos -maxdepth 6 -type d -name "5iQChangeDevice.app" | head -n 1)
+          APP_DIR=$(find .theos/_ -type d -name "5iQChangeDevice.app" | head -n 1)
           echo "Found app: $APP_DIR"
           mkdir -p ../dist_ipa/Payload
           cp -R "$APP_DIR" ../dist_ipa/Payload/
+          if [ ! -f "../dist_ipa/Payload/5iQChangeDevice.app/Info.plist" ]; then
+            cp Info.plist ../dist_ipa/Payload/5iQChangeDevice.app/Info.plist
+          fi
           cd ../dist_ipa
           zip -qry 5iQChangeDevice.ipa Payload
           ls -lh 5iQChangeDevice.ipa
