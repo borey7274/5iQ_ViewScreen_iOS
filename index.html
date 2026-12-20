@@ -353,42 +353,26 @@ body.nonames .badge{display:none}
     </div>
   </div>
 </div>
-<div id="c200_ov" style="position:fixed;inset:0;z-index:75;background:#0009;display:none;align-items:center;justify-content:center" onpointerdown="if(event.target===this)this.style.display='none'">
-  <div style="width:760px;max-width:96vw;max-height:90vh;background:var(--pop);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 16px 42px #000a">
-    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-      <b style="font-size:14px">🗂 200-Slot Containers</b>
-      <select id="c200_dev" style="background:var(--btn);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:12px"></select>
-      <span id="c200_cnt" style="font-size:12px;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--btn);border:1px solid var(--line)">0/200</span>
-      <span id="c200_ssh" onclick="c200CheckSsh()" style="font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--btn);border:1px solid var(--line);cursor:pointer">SSH: ...</span>
-      <label style="font-size:11.5px;display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" id="c200_sync"> Sync Selected</label>
+<div id="c200_ov" style="position:fixed;top:44px;right:18px;z-index:75;width:540px;max-width:94vw;height:82vh;min-width:340px;min-height:360px;resize:both;overflow:hidden;background:var(--pop);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:10px;display:none;flex-direction:column;gap:8px;box-shadow:0 16px 42px #000c">
+    <div id="c200_drag" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex-shrink:0;cursor:move;user-select:none;padding:2px 4px">
+      <b style="font-size:13.5px">⠿ 🗂 200-Slot Containers &amp; RRS Spoof</b>
       <span style="flex:1"></span>
-      <button class="btn sm" onclick="c200ToggleSshCfg()">⚙ SSH</button>
-      <button class="btn sm" onclick="$('c200_ov').style.display='none'">✕</button>
+      <button class="btn sm" onpointerdown="event.stopPropagation()" onclick="c200ToggleSshCfg()">⚙ SSH</button>
+      <button class="btn sm" onpointerdown="event.stopPropagation()" onclick="$('c200_ov').style.display='none'">✕</button>
     </div>
-    <div id="c200_ssh_cfg" style="display:none;gap:6px;align-items:center;flex-wrap:wrap;background:var(--panel);padding:8px;border-radius:8px;border:1px solid var(--line);font-size:12px">
+    <div id="c200_ssh_cfg" style="display:none;gap:6px;align-items:center;flex-wrap:wrap;background:var(--panel);padding:8px;border-radius:8px;border:1px solid var(--line);font-size:12px;flex-shrink:0">
       <span>User:</span><input id="c200_u" value="root" style="width:70px;background:var(--btn);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:3px 6px">
       <span>Pass:</span><input id="c200_p" type="password" value="alpine" style="width:90px;background:var(--btn);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:3px 6px">
       <span>Port:</span><input id="c200_pt" type="number" value="22" style="width:60px;background:var(--btn);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:3px 6px">
       <button class="btn sm" onclick="c200SaveSsh()">Save SSH</button>
     </div>
-    <div id="c200_apps" style="display:flex;gap:6px;flex-wrap:wrap"></div>
-    <div style="overflow-y:auto;max-height:46vh;padding:4px 2px">
-      <div class="c200-grid" id="c200_grid"></div>
-    </div>
-    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:8px">
-      <span id="c200_info" style="font-size:12px;font-weight:700;min-width:130px">Slot #1</span>
-      <input id="c200_note" placeholder="Account label / note..." style="flex:1;min-width:140px;background:var(--btn);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:12px">
-      <button class="btn sm" style="background:var(--accent);color:#fff;border-color:var(--accent2);font-weight:700" onclick="c200Switch()">▶ Switch &amp; Open</button>
-      <button class="btn sm" onclick="c200SaveNote()">💾 Save</button>
-      <button class="btn sm" onclick="c200Clear()">🗑 Clear</button>
-    </div>
-    <div style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted)">
-      <span>📱 iPhone Safari URL:</span>
+    <iframe id="c200_frame" src="about:blank" style="flex:1;width:100%;border:1px solid var(--line);border-radius:10px;background:#0b0e14"></iframe>
+    <div style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);flex-shrink:0">
+      <span>📱 URL:</span>
       <input id="c200_url" readonly style="flex:1;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:3px 6px;font-size:11px">
       <button class="btn sm" onclick="c200CopyUrl()">📋 Copy</button>
       <span id="c200_st" style="color:var(--accent2)"></span>
     </div>
-  </div>
 </div>
 <div id="foot"></div>
 <script>
@@ -1213,63 +1197,18 @@ addEventListener('keydown',e=>{
   }
 })();
 
-let _c200Ser='', _c200App='facebook', _c200Slot=1, _c200Data=null;
+let _c200Ser='', _c200App='facebook';
 async function openContainers(serial){
-  const devSel=$('c200_dev'); devSel.innerHTML='';
-  for(const d of devs){
-    const o=document.createElement('option'); o.value=d.serial; o.textContent=d.label||d.serial; devSel.appendChild(o);
-  }
   const pick=serial||([...sel][0])||(devs[0]&&devs[0].serial)||'';
-  if(pick) devSel.value=pick;
-  _c200Ser=devSel.value||'';
-  devSel.onchange=()=>{_c200Ser=devSel.value; c200Load(); c200CheckSsh();};
+  _c200Ser=pick;
   $('c200_ov').style.display='flex';
-  await c200Load();
-  c200CheckSsh();
-}
-async function c200Load(){
-  if(!_c200Ser)return;
-  const r=await fetch('/api/containers/state?'+new URLSearchParams({serial:_c200Ser,app:_c200App}));
-  const d=await r.json(); _c200Data=d;
-  $('c200_cnt').textContent=`${d.used_count}/${d.max_slots}`;
-  $('c200_url').value=d.lan_url||'';
-  if(d.ssh){$('c200_u').value=d.ssh.user||'root'; $('c200_pt').value=d.ssh.port||22;}
-  const apps=$('c200_apps'); apps.innerHTML='';
-  for(const a of d.apps){
-    const b=document.createElement('button');
-    b.className='c200-app'+(a.id===d.app.id?' act':'');
-    b.textContent=`${a.icon} ${a.name}`;
-    b.onclick=()=>{_c200App=a.id; c200Load();};
-    apps.appendChild(b);
-  }
-  if(d.active_slot>0 && !_c200Slot) _c200Slot=d.active_slot;
-  c200Render();
-}
-function c200Render(){
-  if(!_c200Data)return;
-  const g=$('c200_grid'); g.innerHTML='';
-  for(const s of _c200Data.slots){
-    const el=document.createElement('div');
-    el.className='c200-s'+(s.status==='active'?' active':(s.status==='saved'?' saved':''))+(s.slot===_c200Slot?' sel':'');
-    el.textContent=s.slot;
-    el.title=s.label?`#${s.slot}: ${s.label}`:`Slot #${s.slot}`;
-    el.onclick=()=>{_c200Slot=s.slot; c200Render();};
-    el.ondblclick=()=>{_c200Slot=s.slot; c200Switch();};
-    g.appendChild(el);
-  }
-  const cur=_c200Data.slots[_c200Slot-1]||{};
-  $('c200_info').textContent=`Slot #${_c200Slot} (${(cur.status||'empty').toUpperCase()})`;
-  $('c200_note').value=cur.label||cur.note||'';
-}
-async function c200CheckSsh(){
-  if(!_c200Ser)return;
-  $('c200_ssh').textContent='SSH: ...';
+  $('c200_frame').src='/containers?'+new URLSearchParams({serial:pick,app:_c200App});
   try{
-    const r=await (await fetch('/api/containers/ssh_check?'+new URLSearchParams({serial:_c200Ser}))).json();
-    $('c200_ssh').textContent=r.ssh_ready?'SSH ✓':'WDA Only';
-    $('c200_ssh').style.color=r.ssh_ready?'#4ade80':'#fcd34d';
-    $('c200_st').textContent=r.detail||'';
-  }catch(e){$('c200_ssh').textContent='SSH ?';}
+    const r=await fetch('/api/containers/state?'+new URLSearchParams({serial:pick,app:_c200App}));
+    const d=await r.json();
+    $('c200_url').value=d.lan_url||'';
+    if(d.ssh){$('c200_u').value=d.ssh.user||'root'; $('c200_pt').value=d.ssh.port||22;}
+  }catch(e){}
 }
 function c200ToggleSshCfg(){
   const el=$('c200_ssh_cfg');
@@ -1278,35 +1217,42 @@ function c200ToggleSshCfg(){
 async function c200SaveSsh(){
   await fetch('/api/containers/ssh_config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user:$('c200_u').value,password:$('c200_p').value,port:+$('c200_pt').value||22})});
   $('c200_st').textContent='SSH settings saved';
-  c200CheckSsh();
-}
-async function c200Switch(){
-  if(!_c200Ser)return;
-  const targets=$('c200_sync').checked&&sel.size?[...sel]:[_c200Ser];
-  $('c200_st').textContent=`Switching Slot #${_c200Slot} on ${targets.length} device(s)...`;
-  let last=null;
-  for(const ts of targets){
-    const r=await fetch('/api/containers/switch',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({serial:ts,app:_c200App,slot:_c200Slot,launch:true})});
-    last=await r.json();
-  }
-  if(last) $('c200_st').textContent=`Slot #${last.active_slot} active (${last.mode}${last.launched?' • App opened':''})`;
-  await c200Load();
-}
-async function c200SaveNote(){
-  if(!_c200Ser)return;
-  await fetch('/api/containers/meta',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({serial:_c200Ser,app:_c200App,slot:_c200Slot,label:$('c200_note').value})});
-  $('c200_st').textContent=`Saved label for Slot #${_c200Slot}`;
-  await c200Load();
-}
-async function c200Clear(){
-  if(!_c200Ser)return;
-  await fetch('/api/containers/clear',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({serial:_c200Ser,app:_c200App,slot:_c200Slot})});
-  $('c200_st').textContent=`Cleared Slot #${_c200Slot}`;
-  await c200Load();
+  $('c200_frame').contentWindow?.location.reload();
 }
 function c200CopyUrl(){
   const u=$('c200_url').value; if(!u)return;
   navigator.clipboard?.writeText(u).catch(()=>{});
   $('c200_st').textContent='Copied iPhone Safari URL!';
 }
+(function(){
+  const bar=$('c200_drag'), box=$('c200_ov'), frm=$('c200_frame');
+  if(!bar||!box)return;
+  let dx=0, dy=0, sx=0, sy=0, dragging=false;
+  bar.addEventListener('pointerdown',e=>{
+    if(e.button!==0)return;
+    dragging=true;
+    const r=box.getBoundingClientRect();
+    box.style.right='auto';
+    box.style.left=r.left+'px';
+    box.style.top=r.top+'px';
+    sx=e.clientX; sy=e.clientY; dx=r.left; dy=r.top;
+    if(frm) frm.style.pointerEvents='none';
+    bar.setPointerCapture(e.pointerId);
+  });
+  bar.addEventListener('pointermove',e=>{
+    if(!dragging)return;
+    const nx=Math.max(0,Math.min(window.innerWidth-120,dx+(e.clientX-sx)));
+    const ny=Math.max(0,Math.min(window.innerHeight-48,dy+(e.clientY-sy)));
+    box.style.left=nx+'px';
+    box.style.top=ny+'px';
+  });
+  const endDrag=e=>{
+    if(!dragging)return;
+    dragging=false;
+    if(frm) frm.style.pointerEvents='auto';
+    try{bar.releasePointerCapture(e.pointerId);}catch(_){}
+  };
+  bar.addEventListener('pointerup',endDrag);
+  bar.addEventListener('pointercancel',endDrag);
+})();
 </script></body></html>
