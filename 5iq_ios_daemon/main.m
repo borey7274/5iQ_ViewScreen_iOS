@@ -3,7 +3,6 @@
 // Port 9200: Raw MJPEG Stream (IOSurface / CARenderServer -> JPEG 30-60 FPS)
 
 #import <Foundation/Foundation.h>
-#import <UIKit/UIKit.h>
 #import <CoreGraphics/CoreGraphics.h>
 #import <ImageIO/ImageIO.h>
 #import <arpa/inet.h>
@@ -51,10 +50,6 @@ static void *(*pIOSurfaceGetBaseAddress)(IOSurfaceRef) = NULL;
 static size_t (*pIOSurfaceGetBytesPerRow)(IOSurfaceRef) = NULL;
 static void (*pCARenderServerRenderDisplay)(kern_return_t, CFStringRef, IOSurfaceRef, int, int) = NULL;
 
-@interface UIScreen (Priv)
-- (CGFloat)_scale;
-@end
-
 @interface NSObject (LSPriv)
 + (instancetype)defaultWorkspace;
 - (BOOL)openApplicationWithBundleID:(NSString *)bundleID;
@@ -100,13 +95,21 @@ static void init_hid(void) {
     if (bbs) {
         pBKSHIDEventSetDigitizerInfo = dlsym(bbs, "BKSHIDEventSetDigitizerInfo");
     }
-    CGRect bounds = [[UIScreen mainScreen] bounds];
-    if (bounds.size.width > 0 && bounds.size.height > 0) {
-        g_screenW = bounds.size.width;
-        g_screenH = bounds.size.height;
+    void *mg = dlopen("/usr/lib/libMobileGestalt.dylib", RTLD_LAZY);
+    if (mg) {
+        CFTypeRef (*pMGCopy)(CFStringRef) = dlsym(mg, "MGCopyAnswer");
+        if (pMGCopy) {
+            NSNumber *mw = CFBridgingRelease(pMGCopy(CFSTR("main-screen-width")));
+            NSNumber *mh = CFBridgingRelease(pMGCopy(CFSTR("main-screen-height")));
+            NSNumber *ms = CFBridgingRelease(pMGCopy(CFSTR("main-screen-scale")));
+            CGFloat sc = [ms doubleValue] > 0 ? [ms doubleValue] : 2.0;
+            g_scale = sc;
+            if ([mw doubleValue] > 0 && [mh doubleValue] > 0) {
+                g_screenW = [mw doubleValue] / sc;
+                g_screenH = [mh doubleValue] / sc;
+            }
+        }
     }
-    CGFloat sc = [[UIScreen mainScreen] scale];
-    if (sc > 0) g_scale = sc;
 }
 
 static void send_touch_event(CGFloat px, CGFloat py, int phase) {

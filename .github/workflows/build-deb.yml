@@ -42,6 +42,7 @@ jobs:
       - name: Build 5iQ iOS Daemon (.deb)
         run: |
           cd 5iq_ios_daemon
+          chmod 755 layout/DEBIAN/postinst || true
           make package FINALPACKAGE=1
 
       - name: Build 5iQ Change Device App (.deb & .ipa)

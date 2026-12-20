@@ -1,0 +1,9 @@
+#!/bin/sh
+PLIST="/var/jb/Library/LaunchDaemons/com.5iq.iosdaemon.plist"
+if [ -f "$PLIST" ]; then
+    chown root:wheel "$PLIST" 2>/dev/null || true
+    chmod 644 "$PLIST" 2>/dev/null || true
+    /var/jb/bin/launchctl unload "$PLIST" 2>/dev/null || launchctl unload "$PLIST" 2>/dev/null || true
+    /var/jb/bin/launchctl load -w "$PLIST" 2>/dev/null || launchctl load -w "$PLIST" 2>/dev/null || true
+fi
+exit 0
