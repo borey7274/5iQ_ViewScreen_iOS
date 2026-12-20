@@ -40,10 +40,8 @@ jobs:
 
       - name: Build 5iQ iOS Daemon (.deb)
         run: |
-          if [ -f 5iq_ios_daemon/Makefile ]; then
-            cd 5iq_ios_daemon
-            make package FINALPACKAGE=1 || true
-          fi
+          cd 5iq_ios_daemon
+          make package FINALPACKAGE=1
 
       - name: Collect .deb artifacts
         run: |

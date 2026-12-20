@@ -16,28 +16,26 @@
 #import <signal.h>
 #import <unistd.h>
 
-// ---- Private CoreGraphics / QuartzCore / IOKit / BackBoard declarations ----
+// ---- Private CoreGraphics / QuartzCore / IOKit / BackBoard declarations (dynamically resolved) ----
 typedef struct __IOHIDEvent *IOHIDEventRef;
 typedef struct __IOHIDEventSystemClient *IOHIDEventSystemClientRef;
 
-extern IOHIDEventSystemClientRef IOHIDEventSystemClientCreate(CFAllocatorRef allocator);
-extern void IOHIDEventSystemClientDispatchEvent(IOHIDEventSystemClientRef client, IOHIDEventRef event);
-extern IOHIDEventRef IOHIDEventCreateDigitizerFingerEvent(
-    CFAllocatorRef allocator, uint64_t timeStamp, uint32_t index, uint32_t identity,
-    uint32_t eventMask, CGFloat x, CGFloat y, CGFloat z, CGFloat tipPressure,
-    CGFloat twist, Boolean range, Boolean touch, uint32_t options);
-extern IOHIDEventRef IOHIDEventCreateKeyboardEvent(
-    CFAllocatorRef allocator, uint64_t timeStamp, uint16_t usagePage,
-    uint16_t usage, Boolean down, uint32_t options);
-extern void IOHIDEventSetIntegerValue(IOHIDEventRef event, uint32_t field, int32_t value);
-
-extern void CARenderServerRenderDisplay(kern_return_t a, CFStringRef b, IOSurfaceRef surface, int x, int y);
+static IOHIDEventSystemClientRef (*pIOHIDEventSystemClientCreate)(CFAllocatorRef) = NULL;
+static void (*pIOHIDEventSystemClientDispatchEvent)(IOHIDEventSystemClientRef, IOHIDEventRef) = NULL;
+static IOHIDEventRef (*pIOHIDEventCreateDigitizerFingerEvent)(
+    CFAllocatorRef, uint64_t, uint32_t, uint32_t,
+    uint32_t, CGFloat, CGFloat, CGFloat, CGFloat,
+    CGFloat, Boolean, Boolean, uint32_t) = NULL;
+static IOHIDEventRef (*pIOHIDEventCreateKeyboardEvent)(
+    CFAllocatorRef, uint64_t, uint16_t, uint16_t, Boolean, uint32_t) = NULL;
+static void (*pIOHIDEventSetIntegerValue)(IOHIDEventRef, uint32_t, int32_t) = NULL;
+static void (*pCARenderServerRenderDisplay)(kern_return_t, CFStringRef, IOSurfaceRef, int, int) = NULL;
 
 @interface UIScreen (Priv)
 - (CGFloat)_scale;
 @end
 
-@interface LSApplicationWorkspace : NSObject
+@interface NSObject (LSPriv)
 + (instancetype)defaultWorkspace;
 - (BOOL)openApplicationWithBundleID:(NSString *)bundleID;
 @end
@@ -54,7 +52,22 @@ static volatile CGFloat g_streamScale = 0.5;
 static void (*pBKSHIDEventSetDigitizerInfo)(IOHIDEventRef, uint32_t, uint8_t, uint8_t, CFStringRef, CFTimeInterval, float) = NULL;
 
 static void init_hid(void) {
-    g_hidClient = IOHIDEventSystemClientCreate(kCFAllocatorDefault);
+    void *iokit = dlopen("/System/Library/Frameworks/IOKit.framework/IOKit", RTLD_LAZY);
+    if (iokit) {
+        pIOHIDEventSystemClientCreate = dlsym(iokit, "IOHIDEventSystemClientCreate");
+        pIOHIDEventSystemClientDispatchEvent = dlsym(iokit, "IOHIDEventSystemClientDispatchEvent");
+        pIOHIDEventCreateDigitizerFingerEvent = dlsym(iokit, "IOHIDEventCreateDigitizerFingerEvent");
+        pIOHIDEventCreateKeyboardEvent = dlsym(iokit, "IOHIDEventCreateKeyboardEvent");
+        pIOHIDEventSetIntegerValue = dlsym(iokit, "IOHIDEventSetIntegerValue");
+    }
+    void *qc = dlopen("/System/Library/Frameworks/QuartzCore.framework/QuartzCore", RTLD_LAZY);
+    if (qc) {
+        pCARenderServerRenderDisplay = dlsym(qc, "CARenderServerRenderDisplay");
+    }
+    dlopen("/System/Library/Frameworks/CoreServices.framework/CoreServices", RTLD_LAZY);
+    if (pIOHIDEventSystemClientCreate) {
+        g_hidClient = pIOHIDEventSystemClientCreate(kCFAllocatorDefault);
+    }
     void *bbs = dlopen("/System/Library/PrivateFrameworks/BackBoardServices.framework/BackBoardServices", RTLD_LAZY);
     if (bbs) {
         pBKSHIDEventSetDigitizerInfo = dlsym(bbs, "BKSHIDEventSetDigitizerInfo");
@@ -70,34 +83,34 @@ static void init_hid(void) {
 
 static void send_touch_event(CGFloat px, CGFloat py, int phase) {
     // phase: 0=down, 1=move, 2=up
-    if (!g_hidClient) return;
+    if (!g_hidClient || !pIOHIDEventCreateDigitizerFingerEvent || !pIOHIDEventSystemClientDispatchEvent) return;
     CGFloat nx = MAX(0.0, MIN(1.0, px / g_screenW));
     CGFloat ny = MAX(0.0, MIN(1.0, py / g_screenH));
     uint64_t ts = mach_absolute_time();
     uint32_t mask = (phase == 1) ? 4 : 3; // Position vs Range|Touch
     Boolean touch = (phase != 2);
-    IOHIDEventRef ev = IOHIDEventCreateDigitizerFingerEvent(
+    IOHIDEventRef ev = pIOHIDEventCreateDigitizerFingerEvent(
         kCFAllocatorDefault, ts, 0, 2, mask, nx, ny, 0.0,
         touch ? 1.0 : 0.0, 0.0, touch, touch, 0
     );
     if (ev) {
-        IOHIDEventSetIntegerValue(ev, 0xB0014, 1); // IsBuiltIn
+        if (pIOHIDEventSetIntegerValue) pIOHIDEventSetIntegerValue(ev, 0xB0014, 1); // IsBuiltIn
         if (pBKSHIDEventSetDigitizerInfo) {
             pBKSHIDEventSetDigitizerInfo(ev, 0, 0, 0, NULL, 0, 0);
         }
-        IOHIDEventSystemClientDispatchEvent(g_hidClient, ev);
+        pIOHIDEventSystemClientDispatchEvent(g_hidClient, ev);
         CFRelease(ev);
     }
 }
 
 static void send_key_event(uint16_t page, uint16_t usage) {
-    if (!g_hidClient) return;
+    if (!g_hidClient || !pIOHIDEventCreateKeyboardEvent || !pIOHIDEventSystemClientDispatchEvent) return;
     uint64_t ts = mach_absolute_time();
-    IOHIDEventRef down = IOHIDEventCreateKeyboardEvent(kCFAllocatorDefault, ts, page, usage, true, 0);
-    if (down) { IOHIDEventSystemClientDispatchEvent(g_hidClient, down); CFRelease(down); }
+    IOHIDEventRef down = pIOHIDEventCreateKeyboardEvent(kCFAllocatorDefault, ts, page, usage, true, 0);
+    if (down) { pIOHIDEventSystemClientDispatchEvent(g_hidClient, down); CFRelease(down); }
     usleep(30000);
-    IOHIDEventRef up = IOHIDEventCreateKeyboardEvent(kCFAllocatorDefault, mach_absolute_time(), page, usage, false, 0);
-    if (up) { IOHIDEventSystemClientDispatchEvent(g_hidClient, up); CFRelease(up); }
+    IOHIDEventRef up = pIOHIDEventCreateKeyboardEvent(kCFAllocatorDefault, mach_absolute_time(), page, usage, false, 0);
+    if (up) { pIOHIDEventSystemClientDispatchEvent(g_hidClient, up); CFRelease(up); }
 }
 
 // ---- Fast IOSurface Screen Capture -> JPEG ----
@@ -117,7 +130,9 @@ static NSData *capture_screen_jpeg(void) {
     IOSurfaceRef surf = IOSurfaceCreate((__bridge CFDictionaryRef)props);
     if (!surf) return nil;
 
-    CARenderServerRenderDisplay(0, CFSTR("LCD"), surf, 0, 0);
+    if (pCARenderServerRenderDisplay) {
+        pCARenderServerRenderDisplay(0, CFSTR("LCD"), surf, 0, 0);
+    }
     IOSurfaceLock(surf, kIOSurfaceLockReadOnly, NULL);
     void *base = IOSurfaceGetBaseAddress(surf);
     CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
@@ -250,8 +265,9 @@ static NSDictionary *swap_container_ex(NSString *bundleId, int prevSlot, int tar
 
     BOOL launched = NO;
     if (launch) {
-        LSApplicationWorkspace *ws = [LSApplicationWorkspace defaultWorkspace];
-        if ([ws respondsToSelector:@selector(openApplicationWithBundleID:)]) {
+        Class cls = NSClassFromString(@"LSApplicationWorkspace");
+        id ws = cls ? [cls defaultWorkspace] : nil;
+        if (ws && [ws respondsToSelector:@selector(openApplicationWithBundleID:)]) {
             launched = [ws openApplicationWithBundleID:bundleId];
         }
     }
@@ -406,8 +422,9 @@ static void handle_http_client(int cli) {
         } else if ([path isEqualToString:@"/launch"]) {
             NSString *bid = jsonBody[@"bundleId"] ?: @"";
             BOOL ok = NO;
-            LSApplicationWorkspace *ws = [LSApplicationWorkspace defaultWorkspace];
-            if (bid.length > 0 && [ws respondsToSelector:@selector(openApplicationWithBundleID:)]) {
+            Class cls = NSClassFromString(@"LSApplicationWorkspace");
+            id ws = cls ? [cls defaultWorkspace] : nil;
+            if (bid.length > 0 && ws && [ws respondsToSelector:@selector(openApplicationWithBundleID:)]) {
                 ok = [ws openApplicationWithBundleID:bid];
             }
             send_json(cli, 200, @{@"ok": @(ok)});
