@@ -691,7 +691,8 @@ int main(int argc, char **argv) {
         dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_HIGH, 0), ^{
             run_mjpeg_server();
         });
-        int srv = create_listen_socket(8200);
+        int srv = create_listen_socket(8300);
+        if (srv < 0) srv = create_listen_socket(8200);
         if (srv < 0) return 1;
         while (1) {
             int cli = accept(srv, NULL, NULL);

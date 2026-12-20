@@ -575,18 +575,19 @@ class ContainerManager:
                     pass
 
     def _post_daemon_8200(self, serial: str, path: str, payload: dict, timeout: float = 12.0) -> dict | None:
-        """Send JSON POST to 5iq_ios_daemon (port 8200) over Wi-Fi or USB usbmux forwarder."""
+        """Send JSON POST to 5iq_ios_daemon (port 8300/8200) over Wi-Fi or USB usbmux forwarder."""
         if ":" in serial:
             host = serial.split(":", 1)[0]
-            try:
-                r = requests.post(f"http://{host}:8200{path}", json=payload, headers={"Connection": "close"}, timeout=timeout)
-                if r.status_code == 200:
-                    return r.json()
-            except Exception:
-                return None
+            for p in (8300, 8200):
+                try:
+                    r = requests.post(f"http://{host}:{p}{path}", json=payload, headers={"Connection": "close"}, timeout=timeout)
+                    if r.status_code == 200:
+                        return r.json()
+                except Exception:
+                    continue
             return None
 
-        tun = self._open_usb_ssh_tunnel(serial, ports=(8200,))
+        tun = self._open_usb_ssh_tunnel(serial, ports=(8300, 8200))
         if not tun:
             return None
         host, port, stop_cb = tun
@@ -603,20 +604,21 @@ class ContainerManager:
     def probe_ssh(self, serial: str) -> dict:
         if ":" in serial:
             host = serial.split(":", 1)[0]
-            try:
-                r = requests.get(f"http://{host}:8200/status", timeout=1.0)
-                if r.status_code == 200 and r.json().get("daemon") == "5iq":
-                    return {"ok": True, "ssh_ready": True, "detail": "5iQ Daemon Connected (Port 8200)"}
-            except Exception:
-                pass
+            for p in (8300, 8200):
+                try:
+                    r = requests.get(f"http://{host}:{p}/status", timeout=1.0)
+                    if r.status_code == 200 and r.json().get("daemon") == "5iq":
+                        return {"ok": True, "ssh_ready": True, "detail": f"5iQ Daemon Connected (Port {p})"}
+                except Exception:
+                    pass
         else:
-            tun82 = self._open_usb_ssh_tunnel(serial, ports=(8200,))
+            tun82 = self._open_usb_ssh_tunnel(serial, ports=(8300, 8200))
             if tun82:
                 h82, p82, stop82 = tun82
                 try:
                     r = requests.get(f"http://{h82}:{p82}/status", timeout=1.2)
                     if r.status_code == 200 and r.json().get("daemon") == "5iq":
-                        return {"ok": True, "ssh_ready": True, "detail": "5iQ Daemon Connected (USB 8200 — No OpenSSH needed)"}
+                        return {"ok": True, "ssh_ready": True, "detail": "5iQ Daemon Connected (USB — No OpenSSH needed)"}
                 except Exception:
                     pass
                 finally:
