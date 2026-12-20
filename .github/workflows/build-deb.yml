@@ -6,6 +6,7 @@ on:
     paths:
       - "5iq_spoofer/**"
       - "5iq_ios_daemon/**"
+      - "5iq_change_app/**"
       - ".github/workflows/build-deb.yml"
   workflow_dispatch:
 
@@ -43,10 +44,15 @@ jobs:
           cd 5iq_ios_daemon
           make package FINALPACKAGE=1
 
+      - name: Build 5iQ Change Device App (.deb)
+        run: |
+          cd 5iq_change_app
+          make package FINALPACKAGE=1
+
       - name: Collect .deb artifacts
         run: |
           mkdir -p dist_deb
-          find 5iq_spoofer/packages 5iq_ios_daemon/packages -name "*.deb" -exec cp {} dist_deb/ \; 2>/dev/null || true
+          find 5iq_spoofer/packages 5iq_ios_daemon/packages 5iq_change_app/packages -name "*.deb" -exec cp {} dist_deb/ \; 2>/dev/null || true
           ls -la dist_deb/
 
       - name: Upload .deb packages

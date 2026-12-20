@@ -409,14 +409,25 @@ static void save_slots_db(NSDictionary *db) {
     [g_dbLock unlock];
 }
 
-static NSDictionary *generate_device_profile(NSString *bundleId, NSString *locPreset) {
+static NSDictionary *generate_device_profile(NSString *bundleId, NSString *locPreset, NSString *spoofMode, NSString *fixedModel, NSString *fixedIos) {
     NSArray *models = @[
+        @{@"name": @"iPhone 6s", @"machine": @"iPhone8,1", @"board": @"N71AP"},
+        @{@"name": @"iPhone 7", @"machine": @"iPhone9,1", @"board": @"D10AP"},
+        @{@"name": @"iPhone 8", @"machine": @"iPhone10,1", @"board": @"D20AP"},
         @{@"name": @"iPhone X (GSM)", @"machine": @"iPhone10,6", @"board": @"D221AP"},
+        @{@"name": @"iPhone XR", @"machine": @"iPhone11,8", @"board": @"N841AP"},
         @{@"name": @"iPhone XS Max", @"machine": @"iPhone11,6", @"board": @"D331pAP"},
+        @{@"name": @"iPhone 11", @"machine": @"iPhone12,1", @"board": @"N104AP"},
+        @{@"name": @"iPhone 11 Pro Max", @"machine": @"iPhone12,5", @"board": @"D431AP"},
         @{@"name": @"iPhone 12", @"machine": @"iPhone13,2", @"board": @"D53gAP"},
+        @{@"name": @"iPhone 12 Pro Max", @"machine": @"iPhone13,4", @"board": @"D54pAP"},
+        @{@"name": @"iPhone 13", @"machine": @"iPhone14,5", @"board": @"D17AP"},
         @{@"name": @"iPhone 13 Pro Max", @"machine": @"iPhone14,3", @"board": @"D64AP"},
-        @{@"name": @"iPhone 14 Pro", @"machine": @"iPhone15,2", @"board": @"D73AP"},
-        @{@"name": @"iPhone 15 Pro", @"machine": @"iPhone16,1", @"board": @"D83AP"},
+        @{@"name": @"iPhone 14", @"machine": @"iPhone14,7", @"board": @"D27AP"},
+        @{@"name": @"iPhone 14 Pro Max", @"machine": @"iPhone15,3", @"board": @"D74AP"},
+        @{@"name": @"iPhone 15", @"machine": @"iPhone15,4", @"board": @"D37AP"},
+        @{@"name": @"iPhone 15 Pro Max", @"machine": @"iPhone16,2", @"board": @"D84AP"},
+        @{@"name": @"iPhone 16", @"machine": @"iPhone17,3", @"board": @"D47AP"},
         @{@"name": @"iPhone 16 Pro Max", @"machine": @"iPhone17,2", @"board": @"D94AP"},
         @{@"name": @"iPhone 17 Pro Max", @"machine": @"iPhone18,2", @"board": @"D95AP"}
     ];
@@ -435,6 +446,18 @@ static NSDictionary *generate_device_profile(NSString *bundleId, NSString *locPr
     };
     NSDictionary *m = models[arc4random_uniform((uint32_t)models.count)];
     NSArray *iv = iosVers[arc4random_uniform((uint32_t)iosVers.count)];
+    if ([spoofMode isEqualToString:@"select"]) {
+        if (fixedModel.length > 0) {
+            for (NSDictionary *cand in models) {
+                if ([cand[@"name"] isEqualToString:fixedModel]) { m = cand; break; }
+            }
+        }
+        if (fixedIos.length > 0) {
+            for (NSArray *cand in iosVers) {
+                if ([cand[0] isEqualToString:fixedIos]) { iv = cand; break; }
+            }
+        }
+    }
     NSString *lk = locPreset ?: @"us";
     if ([lk isEqualToString:@"random"] || [lk isEqualToString:@"auto"]) {
         NSArray *keys = locs.allKeys;
@@ -483,7 +506,12 @@ static NSString *ondevice_rrs_html(void) {
     ".bot{padding:10px;background:#131822;border-top:1px solid #293244;display:flex;flex-direction:column;gap:6px}"
     ".btn{background:#1b2230;color:#fff;border:1px solid #293244;border-radius:8px;padding:8px;font-weight:700;font-size:12px;flex:1}"
     "</style></head><body>"
-    "<div class='top'><div class='row'><b>📱 5iQ Change Device</b><span style='flex:1'></span><select id='loc'><option value='auto'>📍 Auto</option><option value='vn'>🇻🇳 VN</option><option value='us'>🇺🇸 US</option><option value='de'>🇩🇪 DE</option><option value='kr'>🇰🇷 KR</option><option value='jp'>🇯🇵 JP</option><option value='off'>🚫 Real GPS</option></select></div>"
+    "<div class='top'><div class='row'><b>📱 5iQ Change Device</b><span style='flex:1'></span>"
+    "<select id='smode' onchange='toggleSel()'><option value='random'>🎲 Random</option><option value='select'>🎯 Select</option></select>"
+    "<select id='loc'><option value='auto'>📍 Auto</option><option value='vn'>🇻🇳 VN</option><option value='us'>🇺🇸 US</option><option value='de'>🇩🇪 DE</option><option value='kr'>🇰🇷 KR</option><option value='jp'>🇯🇵 JP</option><option value='off'>🚫 Real</option></select></div>"
+    "<div id='selbox' class='row' style='display:none'>"
+    "<select id='fmod' style='flex:1'><option>iPhone 6s</option><option>iPhone 7</option><option>iPhone 8</option><option>iPhone X (GSM)</option><option>iPhone XR</option><option>iPhone XS Max</option><option>iPhone 11</option><option>iPhone 11 Pro Max</option><option>iPhone 12</option><option>iPhone 12 Pro Max</option><option>iPhone 13</option><option>iPhone 13 Pro Max</option><option>iPhone 14</option><option>iPhone 14 Pro Max</option><option>iPhone 15</option><option selected>iPhone 15 Pro Max</option><option>iPhone 16</option><option>iPhone 16 Pro Max</option><option>iPhone 17 Pro Max</option></select>"
+    "<select id='fios'><option>16.3</option><option>16.7.2</option><option>17.4.2</option><option>17.6.1</option><option selected>18.4.1</option><option>18.7.2</option><option>26.1.2</option></select></div>"
     "<div class='apps' id='apps'></div>"
     "<div class='row'><button class='rst' onclick='doRRS(true)'>⚡ RESET (New)</button><button class='res' onclick='doRRS(false)'>▶ RESTORE</button></div></div>"
     "<div class='grid' id='grid'></div>"
@@ -491,17 +519,18 @@ static NSString *ondevice_rrs_html(void) {
     "<div class='row'><input id='lbl' placeholder='Label / Note...' style='flex:1'><button class='btn' style='flex:0 0 70px;background:#f5c542;color:#111' onclick='saveLbl()'>💾 Save</button><button class='btn' style='flex:0 0 60px;background:#3b181c;color:#fca5a5' onclick='clr()'>🗑</button></div>"
     "<div id='st' style='font-size:11px;color:#94a3b8'>Ready (On-Device Mode)</div></div>"
     "<script>"
-    "const APPS=[{id:'com.facebook.Facebook',n:'📘 FB'},{id:'com.facebook.Messenger',n:'💬 Msg'},{id:'com.toyopagroup.picaboo',n:'👻 Snap'},{id:'com.burbn.instagram',n:'📸 IG'},{id:'com.zhiliaoapp.musically',n:'🎵 TikTok'},{id:'com.google.chrome.ios',n:'🌐 Chrome'},{id:'com.finalwire.aida64',n:'🔧 AIDA64'}];"
+    "const APPS=[{id:'com.facebook.Facebook',n:'📘 FB'},{id:'com.facebook.Messenger',n:'💬 Msg'},{id:'com.toyopagroup.picaboo',n:'👻 Snap'},{id:'com.burbn.instagram',n:'📸 IG'},{id:'com.zhiliaoapp.musically',n:'🎵 TikTok'},{id:'com.zhiliaoapp.musically.c2',n:'🧬 TikTok 2'},{id:'com.google.chrome.ios',n:'🌐 Chrome'},{id:'com.finalwire.aida64',n:'🔧 AIDA64'}];"
     "let bid=APPS[0].id, sel=1, prev=0, data={};"
+    "function toggleSel(){document.getElementById('selbox').style.display=document.getElementById('smode').value==='select'?'flex':'none';}"
     "async function api(u,b){const r=await fetch(u,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{});return r.json();}"
     "async function load(){data=await api('/containers/state?bundleId='+encodeURIComponent(bid));prev=data.active_slot||0;render();}"
     "function render(){const ae=document.getElementById('apps');ae.innerHTML='';for(const a of APPS){const b=document.createElement('button');b.className='app'+(a.id===bid?' act':'');b.textContent=a.n;b.onclick=()=>{bid=a.id;load();};ae.appendChild(b);}"
     "const g=document.getElementById('grid');g.innerHTML='';const sl=data.slots||{};"
     "for(let i=1;i<=200;i++){const s=sl[String(i)]||{};const d=document.createElement('div');d.className='s'+(i===prev?' act':(s.status==='saved'||s.exists?' saved':''))+(i===sel?' sel':'');d.textContent=i;d.onclick=()=>{sel=i;render();};g.appendChild(d);}"
-    "const cur=sl[String(sel)]||{};document.getElementById('info').textContent='Slot #'+sel+(i===prev?' • ACTIVE':'');document.getElementById('lbl').value=cur.label||'';"
+    "const cur=sl[String(sel)]||{};document.getElementById('info').textContent='Slot #'+sel+(sel===prev?' • ACTIVE':'');document.getElementById('lbl').value=cur.label||'';"
     "const p=cur.profile||{};document.getElementById('prof').textContent=p.model_name?(p.model_name+' iOS '+p.ios_version+' '+(p.countryCode||'')):'Empty';}"
     "async function doRRS(wipe){document.getElementById('st').textContent=(wipe?'Resetting':'Restoring')+' Slot #'+sel+'...';"
-    "const r=await api('/containers/rrs',{bundleId:bid,prevSlot:prev,targetSlot:sel,launch:true,wipeTarget:wipe,keychainReset:wipe,locPreset:document.getElementById('loc').value});"
+    "const r=await api('/containers/rrs',{bundleId:bid,prevSlot:prev,targetSlot:sel,launch:true,wipeTarget:wipe,keychainReset:wipe,locPreset:document.getElementById('loc').value,spoofMode:document.getElementById('smode').value,fixedModel:document.getElementById('fmod').value,fixedIos:document.getElementById('fios').value});"
     "document.getElementById('st').textContent=(r.ok?'Done: '+(r.profile?.model_name||'')+' '+(r.detail||''):r.error);await load();}"
     "async function saveLbl(){await api('/containers/meta',{bundleId:bid,slot:sel,label:document.getElementById('lbl').value});document.getElementById('st').textContent='Saved #'+sel;await load();}"
     "async function clr(){await api('/containers/clear',{bundleId:bid,slot:sel});document.getElementById('st').textContent='Cleared #'+sel;await load();}"
@@ -634,7 +663,7 @@ static void handle_http_client(int cli) {
                 if (!wipe && [tSlot[@"profile"] isKindOfClass:[NSDictionary class]]) {
                     prof = tSlot[@"profile"];
                 } else {
-                    prof = generate_device_profile(bid, jsonBody[@"locPreset"] ?: @"auto");
+                    prof = generate_device_profile(bid, jsonBody[@"locPreset"] ?: @"auto", jsonBody[@"spoofMode"] ?: @"random", jsonBody[@"fixedModel"] ?: @"", jsonBody[@"fixedIos"] ?: @"");
                 }
             }
             NSMutableDictionary *res = [swap_container_ex(bid, prev, targ, launch, wipe, kc, prof) mutableCopy];

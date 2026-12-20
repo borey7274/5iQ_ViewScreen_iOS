@@ -1,0 +1,9 @@
+Package: com.5iq.changedevice
+Name: 5iQ Change Device
+Version: 1.0.0
+Architecture: iphoneos-arm64
+Description: Native iOS Change Device & 200-Slot RRS App (Dopamine Rootless)
+Maintainer: 5iQ
+Author: 5iQ
+Section: Utilities
+Depends: firmware (>= 15.0)
