@@ -1,0 +1,8 @@
+{
+  "ssh": {
+    "user": "root",
+    "password": "alpine",
+    "port": 22
+  },
+  "devices": {}
+}

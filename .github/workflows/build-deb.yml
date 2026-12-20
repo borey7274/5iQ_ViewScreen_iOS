@@ -1,0 +1,58 @@
+name: Build iOS .deb Packages
+
+on:
+  push:
+    branches: [ main, master ]
+    paths:
+      - "5iq_spoofer/**"
+      - "5iq_ios_daemon/**"
+      - ".github/workflows/build-deb.yml"
+  workflow_dispatch:
+
+jobs:
+  build-deb:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Theos & ldid
+        run: |
+          brew install ldid xz dpkg
+          git clone --recursive --depth=1 https://github.com/theos/theos.git "$HOME/theos"
+          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
+
+      - name: Download iOS SDK (if missing)
+        run: |
+          if [ ! -d "$THEOS/sdks/iPhoneOS16.5.sdk" ] && [ -z "$(ls -A $THEOS/sdks 2>/dev/null)" ]; then
+            mkdir -p "$THEOS/sdks"
+            curl -fsSL https://github.com/theos/sdks/releases/latest/download/iPhoneOS16.5.sdk.tar.xz -o /tmp/sdk.tar.xz || true
+            if [ -f /tmp/sdk.tar.xz ]; then
+              tar -xf /tmp/sdk.tar.xz -C "$THEOS/sdks"
+            fi
+          fi
+
+      - name: Build 5iQSpoofer (.deb)
+        run: |
+          cd 5iq_spoofer
+          make package FINALPACKAGE=1
+
+      - name: Build 5iQ iOS Daemon (.deb)
+        run: |
+          if [ -f 5iq_ios_daemon/Makefile ]; then
+            cd 5iq_ios_daemon
+            make package FINALPACKAGE=1 || true
+          fi
+
+      - name: Collect .deb artifacts
+        run: |
+          mkdir -p dist_deb
+          find 5iq_spoofer/packages 5iq_ios_daemon/packages -name "*.deb" -exec cp {} dist_deb/ \; 2>/dev/null || true
+          ls -la dist_deb/
+
+      - name: Upload .deb packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: 5iq-ios-deb-packages
+          path: dist_deb/*.deb

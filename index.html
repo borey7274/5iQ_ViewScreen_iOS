@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="farm"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>5iQ ViewScreen iOS</title>
+<style>
+:root{--bg:#fff;--panel:#fafafa;--text:#1f2937;--muted:#6b7280;--line:#e5e7eb;--accent:#d4af37;--accent2:#b8860b;--sel:#fef3c7;--btn:#fff;--btnh:#fff8e1;--tile:#cfd4da;--badge:#2563eb;--pop:#fff;--selb:#22c55e;--actb:#2563eb}
+[data-theme=light]{--bg:#fff;--panel:#fff;--text:#222;--muted:#666;--line:#e3e6ea;--accent:#2f6fdf;--accent2:#2f6fdf;--sel:#d6e4f7;--btn:#fff;--btnh:#f2f5f8;--tile:#cfd4da;--badge:#2f6fdf;--pop:#fff}
+[data-theme=dark]{--bg:#0b1220;--panel:#0f1b2d;--text:#e2e8f0;--muted:#94a3b8;--line:#1e3a52;--accent:#00b4d8;--accent2:#00f0ff;--sel:#083344;--btn:#1e293b;--btnh:#334155;--tile:#00698a;--badge:#083344;--pop:#0f1b2d}
+[data-theme=white_gold]{--bg:#F8F8F8;--panel:#FFFFFF;--text:#444444;--muted:#6B7280;--line:#D4AF37;--accent:#D4AF37;--accent2:#B8860B;--sel:#FEF3C7;--btn:#FFFFFF;--btnh:#FFF8E1;--tile:#D4AF37;--badge:#B8860B;--pop:#FFFFFF}
+[data-theme=black_gold]{--bg:#12141A;--panel:#181B23;--text:#F1F5F9;--muted:#94A3B8;--line:#D4AF37;--accent:#F59E0B;--accent2:#FBBF24;--sel:#2B2412;--btn:#1E222D;--btnh:#2A303E;--tile:#D4AF37;--badge:#B45309;--pop:#181B23}
+*{box-sizing:border-box}
+html,body{-webkit-user-select:none;user-select:none;margin:0;height:100%;overflow:hidden;font:12px "Segoe UI",system-ui,sans-serif;color:var(--text);background:var(--bg)}
+#app{display:flex;height:calc(100% - 24px);padding:4px;gap:4px}
+.panel{border:1px solid var(--line);border-radius:8px;background:var(--panel);display:flex;flex-direction:column;min-height:0}
+#left{width:215px;flex:none;padding:6px}
+#right{flex:1;padding:3px;min-width:0;position:relative}
+.title{font-size:11px;color:var(--muted);margin:0 0 4px 2px;display:flex;align-items:center;gap:4px;white-space:nowrap}
+.btn{border:1px solid var(--line);background:var(--btn);color:var(--text);border-radius:6px;padding:4px 9px;cursor:pointer;font:inherit;white-space:nowrap}
+.btn:hover{background:var(--btnh);border-color:var(--accent)}
+.btn.sm{padding:2px 6px;font-size:11px;line-height:1.3}
+.btn.on{background:var(--accent);color:#fff;border-color:var(--accent2);font-weight:700}
+.sp{flex:1}
+.bar{display:flex;align-items:center;gap:4px;margin-bottom:5px;white-space:nowrap}
+#cnt{font-weight:600;font-size:11px;white-space:nowrap}
+#tblwrap{overflow:auto;flex:1;border:1px solid var(--line);border-radius:4px}
+table{border-collapse:collapse;width:100%}
+th{background:var(--btn);font-weight:600;padding:4px 6px;text-align:left;border-bottom:1px solid var(--line);position:sticky;top:0}
+td{padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td:first-child{width:22px;text-align:center;font-weight:600;color:var(--muted)}
+tr{cursor:pointer}tr.sel td{background:var(--sel)}
+#grid{flex:1;position:relative;overflow:auto;display:flex;flex-wrap:wrap;gap:4px;align-content:flex-start;justify-content:flex-start}
+.tile{position:relative;background:#000;border:2px solid var(--tile);border-radius:6px;overflow:hidden;flex:none;cursor:default}
+.tile.sel{border-color:var(--selb)}
+.tile.act{border-color:var(--actb)}
+.tile canvas{display:block;width:100%;height:100%;object-fit:contain;background:#000;touch-action:none}
+.badge{position:absolute;left:3px;top:3px;background:var(--badge);color:#fff;font-size:10px;padding:1px 6px;border-radius:4px;font-weight:600;cursor:pointer;max-width:75%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zbtn{position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:4px;background:#0009;color:#fff;border:0;cursor:pointer;font-size:12px;line-height:20px;padding:0;opacity:0;transition:.12s}
+.tile:hover .zbtn{opacity:1}
+.st{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#9ca3af;font-size:11px;pointer-events:none;text-align:center}
+.tile.zoom{position:fixed;z-index:25;border:2.5px solid var(--accent2);border-radius:10px;box-shadow:0 12px 36px rgba(0,0,0,.65)}
+.tile.zoom .zbtn{opacity:1;z-index:35;width:auto;height:22px;padding:0 8px;top:5px;right:5px;background:rgba(220,38,38,.92);font-weight:700;line-height:22px}
+.tile.zoom .badge{display:block!important;cursor:grab;padding:2px 8px;top:5px;left:5px}
+.tile.zoom .badge:active{cursor:grabbing}
+#gear{opacity:.9}
+#gear2{position:fixed;right:8px;top:6px;z-index:30;display:none;opacity:.85}
+#showbtn{position:fixed;left:8px;top:6px;z-index:30;display:none;opacity:.9}
+body.nolist #gear2,body.nolist #showbtn{display:block}
+body.nonames .badge{display:none}
+.pop{position:fixed;left:6px;top:34px;z-index:40;width:440px;max-width:calc(100vw - 12px);max-height:calc(100% - 44px);overflow:auto;background:var(--pop);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:14px 18px;display:none;box-shadow:0 8px 28px #0006}
+.pop.show{display:block}
+.pop.boxmode{width:min(780px,calc(100vw - 16px))}
+.box-grid{display:grid;grid-template-columns:260px 1fr;gap:14px;align-items:start}
+@media(max-width:720px){.box-grid{grid-template-columns:1fr}}
+.box-card{border:1px solid var(--line);border-radius:8px;padding:9px 11px;margin-bottom:10px;background:var(--panel)}
+.box-card h5{margin:0 0 6px;font-size:10.5px;color:var(--accent2);text-transform:uppercase;letter-spacing:.4px}
+.box-subtabs{display:flex;gap:6px;margin-bottom:8px}
+.box-subtab{flex:1;padding:4px 8px;font-size:11.5px;border:1px solid var(--line);border-radius:6px;background:var(--btn);color:var(--text);cursor:pointer;font-weight:600}
+.box-subtab.act{background:var(--accent);color:#fff;border-color:var(--accent2)}
+.box-inp{width:100%;background:var(--btn);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:4px 8px;font:inherit;font-size:11.5px}
+.box-ports{display:grid;grid-template-columns:repeat(2,1fr);gap:5px;min-height:92px;max-height:170px;overflow-y:auto;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+.box-pchk{display:flex!important;align-items:center;gap:6px;margin:0!important;padding:4px 7px;font-size:11.5px;font-weight:600;border:1px solid var(--line);border-radius:5px;background:var(--btn);color:var(--text);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;justify-content:flex-start!important}
+.box-pchk:hover{background:var(--btnh);border-color:var(--accent)}
+.box-pchk.act{background:#16a34a22;border-color:#22c55e;color:var(--text)}
+.box-pempty{grid-column:1/-1;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:11px;padding:24px 4px}
+.box-rgrp{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 2px}
+.box-rgrp label{margin:0!important;display:inline-flex!important;align-items:center;gap:4px;cursor:pointer;font-size:11.5px}
+.box-chwrap{border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.box-chwrap th,.box-chwrap td{padding:2.5px 6px;font-size:11px;line-height:1.2;text-align:center}
+.box-chwrap input[type=radio]{margin:0;vertical-align:middle;cursor:pointer}
+.box-chwrap .btn.sm{padding:1.5px 8px;font-size:10.5px;line-height:1.2}
+.box-chwrap tr.present td:first-child{background:#0ea5e922;color:var(--accent2);font-weight:700}
+.box-stat{display:flex;flex-wrap:wrap;gap:14px;margin-top:9px;padding-top:7px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted)}
+.box-stat b{color:var(--text)}
+.ptabs{display:flex;gap:6px;margin-bottom:12px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.ptab{flex:1;text-align:center;padding:6px 8px;border-radius:7px;cursor:pointer;font-weight:700;font-size:12px;border:1px solid transparent;color:var(--muted);background:none}
+.ptab.act{background:var(--accent);color:#fff;border-color:var(--accent2)}
+.ppane{display:none}.ppane.act{display:block}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:6px;border:1px solid var(--line);background:var(--btn);font-size:11.5px}
+.chip button{background:none;border:0;color:var(--muted);cursor:pointer;padding:0;font-size:11.5px}
+.iprow{display:flex;align-items:center;gap:6px;margin-top:8px}
+.iprow input{width:72px;text-align:center;background:var(--btn);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px 4px;font:inherit;font-size:12px}
+.ipsep{color:var(--muted);font-weight:700}
+.pop h4{margin:14px 0 8px;padding-top:10px;border-top:1px solid var(--line);font-size:11.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--accent2)}
+.pop h4:first-child{margin-top:0;padding-top:0;border-top:0}
+.pop label{display:flex;justify-content:space-between;align-items:center;margin:8px 0 3px}
+.pop input[type=range]{width:100%;accent-color:var(--accent);margin:2px 0 6px}
+.pop .row{gap:7px;margin-top:8px}
+.pop .btn{padding:5px 11px}
+.pop .btn.sm{padding:3px 8px}
+.ctrl-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:8px}
+.pop select,.pop input[type=number]{background:var(--btn);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:2px 6px;font:inherit}
+#ctx{position:fixed;z-index:60;min-width:190px;background:var(--pop);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:4px;display:none;box-shadow:0 8px 24px #0007}
+#ctx button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--text);padding:6px 10px;border-radius:5px;cursor:pointer;font:inherit}
+#ctx button:hover{background:var(--btnh);color:var(--accent2)}
+#ctx hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+#uninst_ov{position:fixed;inset:0;z-index:70;background:#0008;display:none;align-items:center;justify-content:center}
+#uninst_box{width:380px;max-width:92vw;max-height:80vh;background:var(--pop);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 12px 32px #0008}
+#uninst_q{width:100%;background:var(--btn);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit}
+#uninst_list{flex:1;overflow:auto;max-height:320px;border:1px solid var(--line);border-radius:6px;padding:4px}
+#uninst_list label{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:4px;cursor:pointer;font-size:12px;word-break:break-all}
+#uninst_list label:hover{background:var(--btnh)}
+#inst_ov{position:fixed;inset:0;z-index:75;background:#0008;display:none;align-items:center;justify-content:center}
+#inst_box{width:540px;max-width:94vw;max-height:82vh;background:var(--pop);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 12px 32px #0008}
+#inst_wrap{flex:1;overflow:auto;max-height:340px;border:1px solid var(--line);border-radius:6px}
+#inst_wrap th,#inst_wrap td{padding:5px 8px;font-size:11.5px;text-align:left}
+.lic{margin-top:5px;padding-top:5px;border-top:1px solid var(--line);font-size:11px;color:var(--muted);display:flex;align-items:center;justify-content:space-between;white-space:nowrap}
+.lic a{color:var(--accent2);font-weight:700;text-decoration:none;cursor:pointer}
+.lic a:hover{text-decoration:underline}
+.pop select,.pop input[type=number]{background:var(--btn);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:2px 4px;font:inherit}
+.c200-grid{display:grid;grid-template-columns:repeat(20,1fr);gap:4px}
+@media(max-width:760px){.c200-grid{grid-template-columns:repeat(10,1fr)}}
+.c200-s{aspect-ratio:1/1;border-radius:6px;background:var(--btn);border:1px solid var(--line);color:var(--muted);font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;position:relative}
+.c200-s.saved{background:#163826;border-color:#2ecc7188;color:#86efac}
+.c200-s.active{background:var(--accent);border-color:#f5c542;color:#fff;box-shadow:0 0 0 2px #f5c54255}
+.c200-s.sel{outline:2px solid #fff;outline-offset:1px}
+.c200-app{background:var(--btn);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer}
+.c200-app.act{background:var(--accent);color:#fff;border-color:var(--accent2)}
+.row{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+#foot{height:24px;padding:0 10px;display:flex;align-items:center;font-size:11.5px;font-weight:500;color:var(--text);background:var(--panel);border-top:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style></head><body>
+<div id="app">
+  <div class="panel" id="left">
+    <div class="title"><span id="cnt">0/0</span><span class="sp"></span><button class="btn sm" id="hidebtn" onclick="toggleList(false)" title="Hide panel">◀ Hide</button><button class="btn sm" id="gear" onclick="togglePop(event)">⚙</button></div>
+    <div class="bar"><button class="btn sm" id="syncbtn" onclick="toggleSync()" title="Sync touch/scroll/keys to selected devices" style="flex:1">🔗 Sync</button><button class="btn sm" id="scanotg" onclick="scanOtg()" title="Scan iOS WebDriverAgent (port 8100)" style="flex:1">📡 WDA</button><button class="btn sm" id="clrotg" onclick="clearOtg()" title="Remove WDA (:8100) devices" style="display:none">✕ WDA</button><button class="btn sm" onclick="scan()" title="Scan Devices" style="flex:1">⟳ Scan</button></div>
+    <div class="bar" style="padding-top:0"><button class="btn sm" id="c200btn" onclick="openContainers()" title="Open 200-Slot Multi-Container Manager (iPhone + PC)" style="flex:1">🗂 200 Slots</button></div>
+    <div id="tblwrap"><table><thead><tr><th></th><th>Device</th></tr></thead><tbody id="tb"></tbody></table></div>
+    <div class="lic"><span>License:</span><a href="https://t.me/BOREY017" onclick="openTg(event)" title="Contact Telegram: https://t.me/BOREY017">BOREY PC ✈</a></div>
+  </div>
+  <div class="panel" id="right">
+    <div id="grid"></div>
+  </div>
+</div>
+    <div class="pop" id="pop" onpointerdown="event.stopPropagation()">
+      <div class="ptabs">
+        <button class="ptab act" id="ptab_disp" onclick="switchPopTab('disp')">⚙ Display</button>
+        <button class="ptab" id="ptab_ctrl" onclick="switchPopTab('ctrl')">🎮 Control</button>
+        <button class="ptab" id="ptab_box" onclick="switchPopTab('box')" data-i18n="tab_box">📦 Box Control</button>
+      </div>
+      <div class="ppane act" id="ppane_disp">
+        <h4 data-i18n="layout">Layout</h4>
+        <label><span><input type="checkbox" id="fit" checked> <span data-i18n="fit">Fit all screens to window</span></span></label>
+        <label><span data-i18n="sc_size">Screen size</span> <b id="v_tsize"></b></label><input id="tsize" type="range" min="40" max="500" step="2">
+        <label><span data-i18n="per_row">Per row</span> <input id="perrow" type="number" min="1" max="50" style="width:52px"></label>
+        <label><span><input type="checkbox" id="showlist" checked> <span data-i18n="show_list">Show device list</span></span></label>
+        <label><span><input type="checkbox" id="shownames" checked> <span data-i18n="show_names">Show names on screen</span></span></label>
+        <label title="Automatically turns the phone screen off upon connection"><span><input type="checkbox" id="screenoff"> <span data-i18n="auto_off">Auto Screen Off</span></span></label>
+        <h4 data-i18n="quality">Quality</h4>
+        <label><span data-i18n="sc_qual">Screen quality</span> <b id="v_size"></b></label><input id="s_size" type="range" min="240" max="1080" step="60">
+        <label><span data-i18n="fps">Frame rate</span> <b id="v_fps"></b></label><input id="s_fps" type="range" min="5" max="60" step="5">
+        <label><span data-i18n="img_qual">Image quality</span> <b id="v_q"></b></label><input id="s_q" type="range" min="1" max="10" step="1">
+        <h4 data-i18n="appearance">Theme &amp; Language</h4>
+        <label><span data-i18n="theme">Theme</span> <select id="theme"><option value="farm">farm</option><option value="dark">dark</option><option value="light">light</option><option value="white_gold">white_gold</option><option value="black_gold">black_gold</option></select></label>
+        <label><span data-i18n="lang">Language</span> <select id="lang"><option value="en">English</option><option value="km">ខ្មែរ (Khmer)</option><option value="zh">中文 (Chinese)</option></select></label>
+        <h4 data-i18n="window">Window</h4>
+        <div class="row"><button class="btn" onclick="toggleFull()" data-i18n="fullscreen">⛶ Fullscreen (F11)</button></div>
+        <h4 data-i18n="help">Mouse &amp; keyboard</h4>
+        <div style="color:var(--muted);line-height:1.5" data-i18n="help_txt">Click / drag = touch · Wheel = scroll<br>Right click = Back · Middle = Home<br>Click a screen then type to enter text<br>⤢ on a screen (or double-click its name) = enlarge · Esc = back</div>
+        <div class="lic" style="margin-top:8px"><span>License:</span><a href="https://t.me/BOREY017" onclick="openTg(event)" title="https://t.me/BOREY017">BOREY PC (Telegram) ✈</a></div>
+      </div>
+      <div class="ppane" id="ppane_ctrl">
+        <h4 data-i18n="usb_scan">USB &amp; Network Scan</h4>
+        <label><span><input type="checkbox" id="autoscan" checked> <span data-i18n="auto_scan">Scan automatically on startup</span></span></label>
+        <div class="row">
+          <button class="btn" onclick="scan()" data-i18n="btn_scan_usb">🔌 Scan USB</button>
+          <button class="btn" onclick="clearOtg()" data-i18n="btn_clr_otg">✕ Clear WDA</button>
+          <button class="btn" id="btn_airplay" onclick="launchAirPlay()" data-i18n="btn_airplay" title="Open UxPlay AirPlay Receiver (30-60 FPS)">📺 AirPlay 60FPS</button>
+        </div>
+        <div class="iprow">
+          <input id="ip_s1" value="192" maxlength="3"> <span class="ipsep">.</span>
+          <input id="ip_s2" value="168" maxlength="3"> <span class="ipsep">.</span>
+          <input id="ip_s3" value="1" maxlength="3" placeholder="0-255"> <span class="ipsep">.</span>
+          <input id="ip_s4" value="1" maxlength="3" placeholder="1-255">
+        </div>
+        <div class="iprow">
+          <input id="ip_e1" value="192" maxlength="3"> <span class="ipsep">.</span>
+          <input id="ip_e2" value="168" maxlength="3"> <span class="ipsep">.</span>
+          <input id="ip_e3" value="1" maxlength="3" placeholder="0-255"> <span class="ipsep">.</span>
+          <input id="ip_e4" value="254" maxlength="3" placeholder="1-255">
+        </div>
+        <div class="row" style="margin-top:6px">
+          <button class="btn" onclick="addSubnet()" data-i18n="btn_add_ip">+ Add</button>
+          <button class="btn" onclick="scanCurrentRange()" data-i18n="btn_scan_ip">🌐 Scan</button>
+          <button class="btn" onclick="scanOtg(true)" data-i18n="btn_scan_all">🌐 Scan All</button>
+        </div>
+        <div class="chips" id="subnet_chips"></div>
+        <h4 data-i18n="actions">Device Control (Selected, or All)</h4>
+        <div class="ctrl-grid">
+          <button class="btn" onclick="act('home')">Home</button>
+          <button class="btn" onclick="act('back')">Back</button>
+          <button class="btn" onclick="act('recent')">App Switch</button>
+          <button class="btn" onclick="act('wake')">Wake</button>
+          <button class="btn" onclick="act('sleep')">Sleep</button>
+          <button class="btn" onclick="act('screen_off')">Screen Off</button>
+          <button class="btn" onclick="act('screen_on')">Screen On</button>
+          <button class="btn" onclick="act('vol_up')">Vol +</button>
+          <button class="btn" onclick="act('vol_down')">Vol -</button>
+          <button class="btn" onclick="act('power')">Power</button>
+          <button class="btn" onclick="act('reboot')">🔄 Reboot</button>
+          <button class="btn" onclick="act('reboot_recovery')">♻️ Recovery</button>
+          <button class="btn" onclick="act('twrp_unlock')">🔓 Unlock TWRP</button>
+          <button class="btn" onclick="act('shutdown')">⏻ Shutdown</button>
+          <button class="btn" onclick="act('tcpip_5555')">🌐 Port 5555</button>
+        </div>
+        <h4 data-i18n="batch_apps">Batch Apps, Files &amp; Text</h4>
+        <div class="row">
+          <button class="btn" style="flex:1" onclick="batchInstall()" data-i18n="btn_inst">📦 Install IPA (Multi)</button>
+          <button class="btn" style="flex:1" onclick="batchUninstall()" data-i18n="btn_uninst">🗑️ Uninstall App</button>
+        </div>
+        <div class="row" style="margin-top:6px">
+          <button class="btn" style="flex:1" onclick="batchPushFiles()" data-i18n="btn_push">📁 Push File (Multi)</button>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <input id="ctrl_txt" placeholder="Text or https://..." style="flex:1;background:var(--btn);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:5px 8px;font:inherit">
+          <button class="btn" onclick="sendBatchText()">Text</button>
+          <button class="btn" onclick="openBatchUrl()">URL</button>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn" style="flex:1" onclick="selAll(true)" data-i18n="sel_all">Select All</button>
+          <button class="btn" style="flex:1" onclick="selAll(false)" data-i18n="sel_none">None</button>
+        </div>
+      </div>
+      <div class="ppane" id="ppane_box">
+        <div class="box-grid">
+          <div>
+            <div class="box-card">
+              <div class="box-subtabs">
+                <button class="box-subtab act" id="bctab_serial" onclick="boxConnTab('serial')">Serial</button>
+                <button class="box-subtab" id="bctab_net" onclick="boxConnTab('net')">Network</button>
+              </div>
+              <div id="bcpane_serial">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">
+                  <label style="margin:0;display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);cursor:pointer"><input type="checkbox" id="box_chk_all" onchange="boxToggleAllPorts(this.checked)"> All Ports (<span id="box_pcnt">0</span>)</label>
+                </div>
+                <div id="box_ports" class="box-ports"><div class="box-pempty">Scanning COM ports...</div></div>
+              </div>
+              <div id="bcpane_net" style="display:none">
+                <div style="display:flex;gap:4px">
+                  <input id="box_net_ip" class="box-inp" placeholder="Device IP (e.g. 192.168.1.100)" onkeydown="if(event.key==='Enter')boxToggleConn('network')">
+                  <button class="btn sm" id="box_btn_net" onclick="boxToggleConn('network')" data-i18n="box_connect">Connect</button>
+                </div>
+              </div>
+            </div>
+            <div class="box-card">
+              <div class="box-subtabs">
+                <button class="box-subtab act" id="bstab_def" onclick="boxSetTab('def')">Defaults</button>
+                <button class="box-subtab" id="bstab_net" onclick="boxSetTab('net')">Network</button>
+              </div>
+              <div id="bspane_def">
+                <h5>Fan speed (5 Levels)</h5>
+                <div class="box-rgrp">
+                  <label><input type="radio" name="box_fan" value="1" onchange="boxCmd('fan',{val:1})"> 1</label>
+                  <label><input type="radio" name="box_fan" value="2" onchange="boxCmd('fan',{val:2})"> 2</label>
+                  <label><input type="radio" name="box_fan" value="3" onchange="boxCmd('fan',{val:3})"> 3</label>
+                  <label><input type="radio" name="box_fan" value="4" onchange="boxCmd('fan',{val:4})"> 4</label>
+                  <label><input type="radio" name="box_fan" value="5" onchange="boxCmd('fan',{val:5})"> 5</label>
+                </div>
+                <h5 style="margin-top:8px">Startup mode</h5>
+                <div class="box-rgrp">
+                  <label><input type="radio" name="box_start" value="1" onchange="boxCmd('startup',{val:1})"> HUB</label>
+                  <label><input type="radio" name="box_start" value="2" onchange="boxCmd('startup',{val:2})"> OTG</label>
+                  <label><input type="radio" name="box_start" value="0" onchange="boxCmd('startup',{val:0})"> Off</label>
+                </div>
+                <h5 style="margin-top:8px">Board power</h5>
+                <div class="box-rgrp">
+                  <label><input type="radio" name="box_pwr" value="1" onchange="boxCmd('power',{val:1})"> 4.3V</label>
+                  <label><input type="radio" name="box_pwr" value="0" onchange="boxCmd('power',{val:0})"> 5V</label>
+                </div>
+              </div>
+              <div id="bspane_net" style="display:none">
+                <div style="display:grid;gap:6px;font-size:11px">
+                  <label style="margin:0">IP <input id="box_cfg_ip" class="box-inp" style="width:130px" placeholder="192.168.1.100"></label>
+                  <label style="margin:0">Mask <input id="box_cfg_mask" class="box-inp" style="width:130px" value="255.255.255.0"></label>
+                  <label style="margin:0">GW <input id="box_cfg_gw" class="box-inp" style="width:130px" placeholder="192.168.1.1"></label>
+                </div>
+                <div style="font-size:10px;color:var(--muted);margin:6px 0">Serial connection only. Restart to take effect.</div>
+                <button class="btn sm" style="width:100%" onclick="boxSaveNet()">Set Up</button>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="row" style="margin-top:0;margin-bottom:6px">
+              <button class="btn sm" style="flex:1" onclick="boxCmd('all_mode',{mode:1})">All HUB</button>
+              <button class="btn sm" style="flex:1" onclick="boxCmd('all_mode',{mode:2})">All OTG</button>
+              <button class="btn sm" style="flex:1" onclick="boxCmd('all_mode',{mode:0})">All Off</button>
+              <button class="btn sm" style="flex:1" onclick="boxCmd('all_restart')">Restart All</button>
+            </div>
+            <div class="box-chwrap">
+              <table>
+                <thead><tr><th>CH</th><th>A</th><th>HUB</th><th>OTG</th><th>Off</th><th>Action</th></tr></thead>
+                <tbody id="box_ch_tb"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="box-stat">
+          <span>Temp: <b id="box_temp">--</b></span>
+          <span>Voltage: <b id="box_volt">--</b></span>
+          <span>ID: <b id="box_id">--</b></span>
+          <span>MAC: <b id="box_mac">--</b></span>
+          <span>Ver: <b id="box_ver">--</b></span>
+        </div>
+      </div>
+    </div>
+<button class="btn sm" id="showbtn" onclick="toggleList(true)" title="Show Devices panel">▶ Show</button>
+<button class="btn sm" id="gear2" onclick="togglePop(event)">⚙ Settings</button>
+<div id="ctx" onpointerdown="event.stopPropagation()"></div>
+<div id="uninst_ov" onpointerdown="if(event.target===this)this.style.display='none'">
+  <div id="uninst_box">
+    <div style="display:flex;align-items:center;justify-content:space-between;font-weight:700"><span id="uninst_title">Uninstall App</span><button class="btn sm" onclick="$('uninst_ov').style.display='none'">✕</button></div>
+    <input id="uninst_q" placeholder="Search app or package name..." oninput="filterPkgs()">
+    <div id="uninst_list">Loading...</div>
+    <div style="display:flex;justify-content:flex-end;gap:6px">
+      <button class="btn" onclick="$('uninst_ov').style.display='none'">Cancel</button>
+      <button class="btn" style="background:#dc2626;color:#fff;border-color:#b91c1c" onclick="doUninstall()">Uninstall Selected</button>
+    </div>
+  </div>
+</div>
+<div id="inst_ov">
+  <div id="inst_box">
+    <div style="display:flex;align-items:center;justify-content:space-between;font-weight:700"><span id="inst_title">Process</span><span id="inst_prog" style="font-size:11.5px;color:var(--accent2)">0 / 0</span></div>
+    <div id="inst_wrap"><table><thead><tr><th>#</th><th>Device</th><th id="inst_col_name">File / APK</th><th>Status</th></tr></thead><tbody id="inst_tb"></tbody></table></div>
+    <div style="display:flex;justify-content:flex-end"><button class="btn" id="inst_close" onclick="$('inst_ov').style.display='none'">Close</button></div>
+  </div>
+</div>
+<div id="push_ov" style="position:fixed;inset:0;z-index:72;background:#0008;display:none;align-items:center;justify-content:center" onpointerdown="if(event.target===this)this.style.display='none'">
+  <div style="width:420px;max-width:92vw;background:var(--pop);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 12px 32px #0008">
+    <div style="display:flex;align-items:center;justify-content:space-between;font-weight:700"><span id="push_title">📁 Push File (Multi)</span><button class="btn sm" onclick="$('push_ov').style.display='none'">✕</button></div>
+    <div style="font-size:11.5px;color:var(--muted)">Target Folder on Device:</div>
+    <input id="push_dest" class="box-inp" value="/Downloads" placeholder="/Downloads">
+    <div class="row" style="margin-top:0">
+      <button class="btn sm" onclick="$('push_dest').value='/Downloads'">Downloads</button>
+      <button class="btn sm" onclick="$('push_dest').value='/DCIM'">Photos</button>
+      <button class="btn sm" onclick="$('push_dest').value='/Photos'">Photos</button>
+      <button class="btn sm" onclick="$('push_dest').value='/Books'">Books</button>
+      <button class="btn sm" onclick="$('push_dest').value='/'">/</button>
+      <button class="btn sm" onclick="$('push_dest').value='/tmp'">/tmp</button>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px">
+      <button class="btn" onclick="$('push_ov').style.display='none'">Cancel</button>
+      <button class="btn" style="background:var(--accent);color:#fff;border-color:var(--accent2);font-weight:700" onclick="doPushFiles()">Select File(s) &amp; Push</button>
+    </div>
+  </div>
+</div>
+<div id="ren_ov" style="position:fixed;inset:0;z-index:72;background:#0008;display:none;align-items:center;justify-content:center" onpointerdown="if(event.target===this)this.style.display='none'">
+  <div style="width:360px;max-width:92vw;background:var(--pop);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 12px 32px #0008">
+    <div style="display:flex;align-items:center;justify-content:space-between;font-weight:700"><span>✏️ Rename Device</span><button class="btn sm" onclick="$('ren_ov').style.display='none'">✕</button></div>
+    <div id="ren_ser" style="font-size:11px;color:var(--muted)"></div>
+    <input id="ren_inp" class="box-inp" placeholder="Enter new device name (empty = default)" onkeydown="if(event.key==='Enter')doRenameDevice()">
+    <div style="display:flex;justify-content:flex-end;gap:8px">
+      <button class="btn" onclick="doResetRename()">↺ Reset to ID</button>
+      <span style="flex:1"></span>
+      <button class="btn" onclick="$('ren_ov').style.display='none'">Cancel</button>
+      <button class="btn" style="background:var(--accent);color:#fff;border-color:var(--accent2);font-weight:700" onclick="doRenameDevice()">Save</button>
+    </div>
+  </div>
+</div>
+<div id="c200_ov" style="position:fixed;inset:0;z-index:75;background:#0009;display:none;align-items:center;justify-content:center" onpointerdown="if(event.target===this)this.style.display='none'">
+  <div style="width:760px;max-width:96vw;max-height:90vh;background:var(--pop);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 16px 42px #000a">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <b style="font-size:14px">🗂 200-Slot Containers</b>
+      <select id="c200_dev" style="background:var(--btn);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:12px"></select>
+      <span id="c200_cnt" style="font-size:12px;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--btn);border:1px solid var(--line)">0/200</span>
+      <span id="c200_ssh" onclick="c200CheckSsh()" style="font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--btn);border:1px solid var(--line);cursor:pointer">SSH: ...</span>
+      <label style="font-size:11.5px;display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" id="c200_sync"> Sync Selected</label>
+      <span style="flex:1"></span>
+      <button class="btn sm" onclick="c200ToggleSshCfg()">⚙ SSH</button>
+      <button class="btn sm" onclick="$('c200_ov').style.display='none'">✕</button>
+    </div>
+    <div id="c200_ssh_cfg" style="display:none;gap:6px;align-items:center;flex-wrap:wrap;background:var(--panel);padding:8px;border-radius:8px;border:1px solid var(--line);font-size:12px">
+      <span>User:</span><input id="c200_u" value="root" style="width:70px;background:var(--btn);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:3px 6px">
+      <span>Pass:</span><input id="c200_p" type="password" value="alpine" style="width:90px;background:var(--btn);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:3px 6px">
+      <span>Port:</span><input id="c200_pt" type="number" value="22" style="width:60px;background:var(--btn);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:3px 6px">
+      <button class="btn sm" onclick="c200SaveSsh()">Save SSH</button>
+    </div>
+    <div id="c200_apps" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+    <div style="overflow-y:auto;max-height:46vh;padding:4px 2px">
+      <div class="c200-grid" id="c200_grid"></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:8px">
+      <span id="c200_info" style="font-size:12px;font-weight:700;min-width:130px">Slot #1</span>
+      <input id="c200_note" placeholder="Account label / note..." style="flex:1;min-width:140px;background:var(--btn);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:12px">
+      <button class="btn sm" style="background:var(--accent);color:#fff;border-color:var(--accent2);font-weight:700" onclick="c200Switch()">▶ Switch &amp; Open</button>
+      <button class="btn sm" onclick="c200SaveNote()">💾 Save</button>
+      <button class="btn sm" onclick="c200Clear()">🗑 Clear</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted)">
+      <span>📱 iPhone Safari URL:</span>
+      <input id="c200_url" readonly style="flex:1;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:3px 6px;font-size:11px">
+      <button class="btn sm" onclick="c200CopyUrl()">📋 Copy</button>
+      <span id="c200_st" style="color:var(--accent2)"></span>
+    </div>
+  </div>
+</div>
+<div id="foot"></div>
+<script>
+const $=id=>document.getElementById(id);
+let devs=[], sel=new Set(), tiles={}, ratios={}, zoomed=null;
+const _qTheme=new URLSearchParams(location.search).get('theme')||'farm';
+const S=Object.assign({size:480,fps:30,quality:5,theme:_qTheme,fit:true,tsize:180,list:true,showNames:true,screenOff:false,sync:false,lang:'en',autoScan:true,subnets:[],pushDest:'/Downloads',ipRange:{s1:'192',s2:'168',s3:'1',s4:'1',e1:'192',e2:'168',e3:'1',e4:'254'},boxConnTab:'serial',boxNetIp:'',boxPorts:[],boxCfgIp:'',boxCfgMask:'255.255.255.0',boxCfgGw:''},JSON.parse(localStorage.getItem('vds_set')||'{}'));
+let _saveT=0;
+function save(){
+  try{localStorage.setItem('vds_set',JSON.stringify(S));}catch(e){}
+  clearTimeout(_saveT);
+  _saveT=setTimeout(()=>{fetch('/api/ui_settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(S),keepalive:true}).catch(()=>{});},150);
+}
+
+// ---------------- layout ----------------
+const GAP=4;
+function medianRatio(){const r=Object.values(ratios).sort((a,b)=>a-b); return r.length?r[Math.floor(r.length/2)]:0.5;}
+let _layRaf=0, _lastLayKey='';
+function scheduleLayout(){
+  if(_layRaf)return;
+  _layRaf=requestAnimationFrame(()=>{_layRaf=0;layout();});
+}
+function layout(){
+  const g=$('grid'), n=Object.keys(tiles).length; if(!n)return;
+  const W=g.clientWidth, H=g.clientHeight, r=medianRatio(), B=4;
+  const lk=`${W}x${H}:${n}:${r.toFixed(3)}:${S.fit}:${S.tsize}:${zoomed||''}`;
+  if(lk===_lastLayKey&&!zoomed)return;
+  _lastLayKey=lk;
+  let w;
+  if(S.fit){
+    w=60;
+    for(let c=1;c<=n;c++){
+      const cw=Math.floor((W-(c-1)*GAP)/c), ch=Math.floor((cw-B)/r)+B, rows=Math.ceil(n/c);
+      if(rows*ch+(rows-1)*GAP<=H && cw>w) w=cw;
+    }
+    if(w===60) w=Math.floor((H-B)*r)+B;
+    $('tsize').value=Math.min(500,w); $('perrow').value=Math.max(1,Math.floor((W+GAP)/(w+GAP)));
+  } else { w=+S.tsize; $('perrow').value=Math.max(1,Math.floor((W+GAP)/(w+GAP))); }
+  const h=Math.floor((w-B)/r)+B;
+  for(const s in tiles){
+    const t=tiles[s];
+    if(t.classList.contains('zoom')){
+      const tr=ratios[s]||r;
+      const zh=Math.min(window.innerHeight-36,Math.max(400,Math.round(window.innerHeight*0.82)));
+      const zw=Math.round((zh-B)*tr)+B;
+      t.style.width=zw+'px'; t.style.height=zh+'px';
+      if(t.dataset.moved!=='1'){
+        t.style.left=Math.max(8,window.innerWidth-zw-18)+'px';
+        t.style.top=Math.max(8,Math.round((window.innerHeight-24-zh)/2))+'px';
+      }else{
+        const cx=Math.max(0,Math.min(window.innerWidth-zw,parseFloat(t.style.left)||0));
+        const cy=Math.max(0,Math.min(window.innerHeight-24-zh,parseFloat(t.style.top)||0));
+        t.style.left=cx+'px'; t.style.top=cy+'px';
+      }
+      continue;
+    }
+    t.style.width=w+'px'; t.style.height=h+'px';
+  }
+  $('v_tsize').textContent=w+'px';
+}
+$('fit').onchange=()=>{S.fit=$('fit').checked;save();layout();};
+$('tsize').oninput=()=>{S.fit=false;$('fit').checked=false;S.tsize=+$('tsize').value;save();layout();};
+$('perrow').oninput=()=>{const n=Math.max(1,+$('perrow').value||1);S.fit=false;$('fit').checked=false;
+  S.tsize=Math.floor(($('grid').clientWidth-(n-1)*GAP)/n);save();layout();};
+function toggleList(v){S.list=!!v;$('showlist').checked=S.list;save();$('left').style.display=S.list?'':'none';document.body.classList.toggle('nolist',!S.list);scheduleLayout();}
+$('showlist').onchange=()=>toggleList($('showlist').checked);
+$('shownames').onchange=()=>{S.showNames=$('shownames').checked;save();document.body.classList.toggle('nonames',!S.showNames);};
+$('screenoff').onchange=()=>{S.screenOff=$('screenoff').checked;save();fetch('/api/settings?'+new URLSearchParams({screen_off:S.screenOff?1:0}));};
+addEventListener('resize',scheduleLayout);
+new ResizeObserver(scheduleLayout).observe($('grid'));
+
+// ---------------- theme / settings ----------------
+let boxTimer=null, boxState=null;
+function switchPopTab(k){
+  ['disp','ctrl','box'].forEach(t=>{
+    $('ptab_'+t).classList.toggle('act',t===k);
+    $('ppane_'+t).classList.toggle('act',t===k);
+  });
+  $('pop').classList.toggle('boxmode',k==='box');
+  if(k==='box'){boxInitRows();boxRefreshPorts();boxPoll();if(!boxTimer)boxTimer=setInterval(boxPoll,1200);}
+  else if(boxTimer){clearInterval(boxTimer);boxTimer=null;}
+}
+const I18N={
+  en:{layout:'Layout',fit:'Fit all screens to window',sc_size:'Screen size',per_row:'Per row',show_list:'Show device list',show_names:'Show names on screen',auto_off:'Auto Screen Off',quality:'Quality',sc_qual:'Screen quality',fps:'Frame rate',img_qual:'Image quality',appearance:'Theme & Language',theme:'Theme',lang:'Language',window:'Window',fullscreen:'⛶ Fullscreen (F11)',help:'Mouse & keyboard',usb_scan:'USB & Network Scan',auto_scan:'Scan automatically on startup',btn_scan_usb:'🔌 Scan USB',btn_airplay:'📺 AirPlay 60FPS',btn_add_ip:'+ Add',btn_scan_ip:'🌐 Scan',btn_scan_all:'🌐 Scan All',btn_clr_otg:'✕ Clear WDA',actions:'Device Control (Selected, or All)',batch_apps:'Batch Apps, Files & Text',btn_inst:'📦 Install IPA (Multi)',btn_uninst:'🗑️ Uninstall App',btn_push:'📁 Push File (Multi)',sel_all:'Select All',sel_none:'None',tab_box:'📦 Box Control',box_refresh:'Refresh',box_connect:'Connect'},
+  km:{layout:'ប្លង់បង្ហាញ',fit:'តម្រឹមអេក្រង់ទាំងអស់ពេញផ្ទាំង',sc_size:'ទំហំអេក្រង់',per_row:'ចំនួនក្នុង ១ ជួរ',show_list:'បង្ហាញបញ្ជី Device',show_names:'បង្ហាញឈ្មោះលើអេក្រង់',auto_off:'បិទភ្លើងអេក្រង់ស្វ័យប្រវត្តិ',quality:'គុណភាពរូបភាព',sc_qual:'កម្រិតច្បាស់',fps:'ល្បឿន Frame',img_qual:'គុណភាព JPEG',appearance:'Theme & ភាសា',theme:'ពណ៌ Theme',lang:'ភាសា',window:'បង្អួច',fullscreen:'⛶ ពេញអេក្រង់ (F11)',help:'ការបញ្ជា Mouse & Keyboard',usb_scan:'ស្កេន USB & Network',auto_scan:'ស្កេនស្វ័យប្រវត្តិពេលបើកកម្មវិធី',btn_scan_usb:'🔌 ស្កេន USB',btn_airplay:'📺 AirPlay 60FPS',btn_add_ip:'+ បន្ថែម',btn_scan_ip:'🌐 ស្កេន',btn_scan_all:'🌐 ស្កេនទាំងអស់',btn_clr_otg:'✕ លុប WDA',actions:'បញ្ជា Device (ជ្រើស ឬ ទាំងអស់)',batch_apps:'ដំឡើង APK, Push File & អក្សរ',btn_inst:'📦 ដំឡើង IPA (ច្រើន)',btn_uninst:'🗑️ លុប App',btn_push:'📁 បញ្ជូន File (ច្រើន)',sel_all:'ជ្រើសទាំងអស់',sel_none:'មិនជ្រើស',tab_box:'📦 គ្រប់គ្រង Box',box_refresh:'ស្កេន Port',box_connect:'ភ្ជាប់'},
+  zh:{layout:'布局',fit:'自适应窗口',sc_size:'屏幕大小',per_row:'每行数量',show_list:'显示设备列表',show_names:'显示屏幕名称',auto_off:'连接后自动息屏',quality:'画质设置',sc_qual:'分辨率',fps:'帧率',img_qual:'图像质量',appearance:'主题与语言',theme:'主题',lang:'语言',window:'窗口',fullscreen:'⛶ 全屏 (F11)',help:'鼠标与键盘',usb_scan:'USB 与网络扫描',auto_scan:'启动时自动扫描',btn_scan_usb:'🔌 扫描 USB',btn_airplay:'📺 AirPlay 60FPS',btn_add_ip:'+ 添加',btn_scan_ip:'🌐 扫描',btn_scan_all:'🌐 扫描全部',btn_clr_otg:'✕ 清除 WDA',actions:'设备控制（已选或全部）',batch_apps:'批量应用、文件与文本',btn_inst:'📦 安装 IPA (多选)',btn_uninst:'🗑️ 卸载 App',btn_push:'📁 推送文件 (多选)',sel_all:'全选',sel_none:'取消全选',tab_box:'📦 Box 控制',box_refresh:'刷新',box_connect:'连接'}
+};
+function applyLang(){
+  const d=I18N[S.lang]||I18N.en;
+  document.querySelectorAll('[data-i18n]').forEach(el=>{const k=el.getAttribute('data-i18n'); if(d[k])el.textContent=d[k];});
+  if($('lang'))$('lang').value=S.lang||'en';
+}
+$('lang').onchange=()=>{S.lang=$('lang').value;save();applyLang();};
+$('autoscan').onchange=()=>{S.autoScan=$('autoscan').checked;save();};
+function renderSubnets(){
+  const el=$('subnet_chips'); if(!el)return;
+  if(!(S.subnets||[]).length){el.innerHTML='<span style="color:var(--muted);font-size:11px">No IP ranges added</span>';return;}
+  el.innerHTML=(S.subnets||[]).map((x,i)=>`<span class="chip"><a href="#" onclick="scanOneRange('${x}');return false" style="color:var(--text);text-decoration:none" title="Click to scan">${x}</a> <button onclick="delSubnet(${i})">✕</button></span>`).join('');
+}
+function getIpRangeStr(){
+  const o=id=>Math.max(0,Math.min(255,parseInt($(id).value,10)||0));
+  return `${o('ip_s1')}.${o('ip_s2')}.${o('ip_s3')}.${o('ip_s4')}-${o('ip_e1')}.${o('ip_e2')}.${o('ip_e3')}.${o('ip_e4')}`;
+}
+function addSubnet(){
+  const v=getIpRangeStr();
+  S.subnets=S.subnets||[]; if(!S.subnets.includes(v))S.subnets.push(v);
+  save(); renderSubnets();
+}
+function scanCurrentRange(){scanOneRange(getIpRangeStr());}
+function scanOneRange(rng){
+  $('foot').textContent=`Scanning ${rng}...`;
+  fetch('/api/scan_otg?subnets='+encodeURIComponent(rng)).then(r=>r.json()).then(async r=>{
+    await scan();
+    const c=(r.connected||[]).length;
+    $('foot').textContent=c?`WDA: connected ${c} device(s) from ${rng}`:`No new device found in ${rng}`;
+  }).catch(()=>{$('foot').textContent='OTG scan error';});
+}
+function delSubnet(i){S.subnets.splice(i,1);save();renderSubnets();}
+function applyTheme(){document.documentElement.dataset.theme=S.theme;$('theme').value=S.theme;}
+$('theme').onchange=()=>{S.theme=$('theme').value;save();applyTheme();};
+function togglePop(e){e&&e.stopPropagation();const sh=$('pop').classList.toggle('show');if(!sh&&boxTimer){clearInterval(boxTimer);boxTimer=null;}else if(sh&&$('ptab_box').classList.contains('act')&&!boxTimer){boxPoll();boxTimer=setInterval(boxPoll,1200);}}
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#pop')&&e.target.id!=='gear'&&e.target.id!=='gear2'){$('pop').classList.remove('show');if(boxTimer){clearInterval(boxTimer);boxTimer=null;}}});
+
+// ---------------- Box Control ----------------
+function boxConnTab(k){
+  ['serial','net'].forEach(t=>{$('bctab_'+t).classList.toggle('act',t===k);$('bcpane_'+t).style.display=t===k?'':'none';});
+  S.boxConnTab=k; save();
+}
+function boxSetTab(k){
+  ['def','net'].forEach(t=>{$('bstab_'+t).classList.toggle('act',t===k);$('bspane_'+t).style.display=t===k?'':'none';});
+}
+function boxInitRows(){
+  const tb=$('box_ch_tb'); if(tb.children.length)return;
+  let h='';
+  for(let i=1;i<=20;i++){
+    const pad=String(i).padStart(2,'0');
+    h+=`<tr id="box_row_${i}"><td>${pad}</td><td id="box_cur_${i}">-</td>`+
+      `<td><input type="radio" name="bch_${i}" value="1" onchange="boxCmd('ch_mode',{ch:${i},mode:1})"></td>`+
+      `<td><input type="radio" name="bch_${i}" value="2" onchange="boxCmd('ch_mode',{ch:${i},mode:2})"></td>`+
+      `<td><input type="radio" name="bch_${i}" value="0" onchange="boxCmd('ch_mode',{ch:${i},mode:0})"></td>`+
+      `<td><button class="btn sm" onclick="boxCmd('ch_restart',{ch:${i}})">Restart</button></td></tr>`;
+  }
+  tb.innerHTML=h;
+}
+let _lastPortsKey='';
+function boxRender(st){
+  if(!st)return; boxState=st;
+  const conn=!!st.connected;
+  $('box_btn_net').textContent=(conn&&st.conn_type==='network')?'Disconnect':'Connect';
+  if(st.ports){
+    const pk=st.ports.join(',')+'|'+(st.active_ports||[]).join(',');
+    if(pk!==_lastPortsKey){
+      _lastPortsKey=pk;
+      $('box_pcnt').textContent=st.ports.length;
+      const act=new Set(st.active_ports||[]);
+      const box=$('box_ports');
+      if(!st.ports.length){
+        box.innerHTML='<div class="box-pempty">No COM port found (auto-scanning...)</div>';
+        $('box_chk_all').checked=false;
+      }else{
+        $('box_chk_all').checked=st.ports.length>0&&st.ports.every(p=>act.has(p));
+        box.innerHTML=st.ports.map(p=>{
+          const isAct=act.has(p);
+          return `<label class="box-pchk${isAct?' act':''}"><input type="checkbox" value="${p}" ${isAct?'checked':''} onchange="boxSyncPorts()"><span>${p}</span></label>`;
+        }).join('');
+      }
+    }
+  }
+  $('box_temp').textContent=st.temp!==null?st.temp.toFixed(1)+' °C':'--';
+  $('box_volt').textContent=st.voltage!==null?st.voltage.toFixed(2)+' V':'--';
+  $('box_id').textContent=st.device_id||'--';
+  $('box_mac').textContent=st.mac||'--';
+  $('box_ver').textContent=st.version||'--';
+  if(st.ip&&!$('box_cfg_ip').matches(':focus'))$('box_cfg_ip').value=st.ip;
+  if(st.mask&&!$('box_cfg_mask').matches(':focus'))$('box_cfg_mask').value=st.mask;
+  if(st.gateway&&!$('box_cfg_gw').matches(':focus'))$('box_cfg_gw').value=st.gateway;
+  document.querySelectorAll('input[name="box_fan"]').forEach(el=>el.checked=(+el.value===st.fan_speed));
+  document.querySelectorAll('input[name="box_start"]').forEach(el=>el.checked=(+el.value===st.startup_mode));
+  document.querySelectorAll('input[name="box_pwr"]').forEach(el=>el.checked=(+el.value===st.board_power));
+  (st.channels||[]).forEach(c=>{
+    const tr=$('box_row_'+c.ch); if(tr)tr.classList.toggle('present',!!c.present);
+    const cur=$('box_cur_'+c.ch); if(cur)cur.textContent=c.current!==null?c.current.toFixed(2):'-';
+    document.querySelectorAll(`input[name="bch_${c.ch}"]`).forEach(el=>el.checked=(+el.value===c.mode));
+  });
+}
+async function boxPoll(){
+  if(!$('pop').classList.contains('show')||!$('ptab_box').classList.contains('act'))return;
+  try{boxRender(await (await fetch('/api/box/state?ports=1')).json());}catch(e){}
+}
+async function boxRefreshPorts(){
+  try{boxRender(await (await fetch('/api/box/state?ports=1')).json());}catch(e){}
+}
+async function boxSyncPorts(){
+  const ports=[...$('box_ports').querySelectorAll('input:checked')].map(x=>x.value);
+  S.boxPorts=ports; save();
+  const r=await (await fetch('/api/box/connect?'+new URLSearchParams({type:'serial',ports:ports.join(',')}))).json();
+  boxRender(r.state); $('foot').textContent=r.msg||'';
+}
+function boxToggleAllPorts(chk){
+  $('box_ports').querySelectorAll('input[type="checkbox"]').forEach(el=>el.checked=chk);
+  boxSyncPorts();
+}
+async function boxToggleConn(type){
+  if(boxState&&boxState.connected&&boxState.conn_type===type){
+    const r=await (await fetch('/api/box/disconnect')).json(); boxRender(r.state); return;
+  }
+  const ip=$('box_net_ip').value.trim();
+  S.boxNetIp=ip; save();
+  const p={type,ip};
+  const r=await (await fetch('/api/box/connect?'+new URLSearchParams(p))).json();
+  boxRender(r.state); $('foot').textContent=r.msg||'';
+}
+async function boxCmd(action,extra){
+  const r=await (await fetch('/api/box/cmd?'+new URLSearchParams({action,...(extra||{})}))).json();
+  boxRender(r.state);
+}
+async function boxSaveNet(){
+  const r=await (await fetch('/api/box/cmd?'+new URLSearchParams({action:'net_cfg',ip:$('box_cfg_ip').value,mask:$('box_cfg_mask').value,gateway:$('box_cfg_gw').value}))).json();
+  boxRender(r.state); $('foot').textContent=r.msg||'';
+}
+async function boxClearLog(){
+  const r=await (await fetch('/api/box/clear_log')).json(); boxRender(r.state);
+}
+function showSet(){$('s_size').value=S.size;$('s_fps').value=S.fps;$('s_q').value=11-S.quality;
+  $('v_size').textContent=S.size+'p';$('v_fps').textContent=S.fps+' fps';$('v_q').textContent=(11-S.quality)+'/10';
+  $('fit').checked=S.fit;$('showlist').checked=S.list;$('shownames').checked=S.showNames!==false;document.body.classList.toggle('nonames',S.showNames===false);$('screenoff').checked=!!S.screenOff;$('autoscan').checked=S.autoScan!==false;$('left').style.display=S.list?'':'none';document.body.classList.toggle('nolist',!S.list);$('tsize').value=S.tsize;
+  renderSubnets();
+  const sb=$('syncbtn'); if(sb){sb.classList.toggle('on',!!S.sync);sb.textContent=S.sync?'🔗 Sync ON':'🔗 Sync';}
+}
+function toggleSync(){S.sync=!S.sync;save();showSet();$('foot').textContent=S.sync?'Sync Control ON (mirrors actions to selected devices)':'Sync Control OFF';}
+let setT;
+function onSet(){S.size=+$('s_size').value;S.fps=+$('s_fps').value;S.quality=11-(+$('s_q').value);showSet();save();
+  clearTimeout(setT);setT=setTimeout(()=>fetch('/api/settings?'+new URLSearchParams({size:S.size,fps:S.fps,quality:S.quality})),400);}
+['s_size','s_fps','s_q'].forEach(i=>$(i).oninput=onSet);
+function toggleFull(){ if(document.fullscreenElement)document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(()=>{}); }
+addEventListener('keydown',e=>{ if(e.key==='F11'){e.preventDefault();toggleFull();} });
+
+// ---------------- devices ----------------
+function toggle(s,multi){ if(!multi){const only=sel.size===1&&sel.has(s); sel.clear(); if(!only)sel.add(s);} else sel.has(s)?sel.delete(s):sel.add(s); paint(); }
+function selAll(v){sel=new Set(v?devs.map(d=>d.serial):[]);paint();}
+function paint(){
+  for(const s in tiles)tiles[s].classList.toggle('sel',sel.has(s));
+  let firstSel=null;
+  [...$('tb').rows].forEach(r=>{
+    const isS=sel.has(r.dataset.s);
+    r.classList.toggle('sel',isS);
+    if(isS&&!firstSel)firstSel=r;
+  });
+  if(firstSel)firstSel.scrollIntoView({block:'nearest'});
+  $('cnt').textContent='Devices ('+devs.length+' / '+sel.size+' sel)';
+  const hasOtg=devs.some(d=>d.kind==='OTG');
+  const co=$('clrotg'); if(co)co.style.display=hasOtg?'':'none';
+  $('foot').textContent=devs.length+' device(s) found';
+}
+function zoom(serial){
+  const t=tiles[serial]; if(!t)return;
+  if(zoomed){
+    const prev=tiles[zoomed]; prev.classList.remove('zoom'); $('grid').classList.remove('zoomed');
+    prev.style.left=''; prev.style.top=''; prev.dataset.moved='';
+    const pzb=prev.querySelector('.zbtn'); if(pzb){pzb.textContent='⤢';pzb.title='Enlarge';}
+    const was=zoomed; zoomed=null; layout(); if(was===serial)return;
+  }
+  zoomed=serial; t.dataset.moved=''; t.classList.add('zoom'); $('grid').classList.add('zoomed');
+  const zb=t.querySelector('.zbtn'); if(zb){zb.textContent='✕';zb.title='Exit Zoom (Esc)';}
+  layout();
+}
+function build(){
+  const tb=$('tb'); tb.innerHTML=''; const grid=$('grid');
+  const live=new Set(devs.map(d=>d.serial));
+  for(const s in tiles){ if(!live.has(s)){tiles[s].remove();delete tiles[s];delete ratios[s];fetch('/api/stop?serial='+encodeURIComponent(s));} }
+  devs.forEach(d=>{
+    d.label=d.label||d.name||('5IQFARM '+d.index+' ('+(d.kind||'USB')+')');
+    const tr=tb.insertRow(); tr.dataset.s=d.serial;
+    tr.innerHTML=`<td>${d.index}</td><td title="${d.serial}">${d.label}</td>`;
+    tr.onclick=e=>toggle(d.serial,e.ctrlKey);
+    tr.ondblclick=()=>zoom(d.serial);
+    tr.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();openDevCtx(e,d);};
+    if(tiles[d.serial]){
+      const bd0=tiles[d.serial].querySelector('.badge'); if(bd0)bd0.textContent=d.label;
+    }else{
+      const t=document.createElement('div'); t.className='tile';
+      t.innerHTML=`<canvas width="2" height="2"></canvas><div class="badge">${d.label}</div><button class="zbtn" title="Enlarge">⤢</button><div class="st">Connecting…</div>`;
+      const cv=t.querySelector('canvas');
+      const onFrame=()=>{const st=t.querySelector('.st'); if(st)st.style.display='none';
+        const r=cv.width/cv.height; if(Math.abs((ratios[d.serial]||0)-r)>0.01){ratios[d.serial]=r;layout();}};
+      t.querySelector('.zbtn').onclick=e=>{e.stopPropagation();zoom(d.serial);};
+      t.querySelector('.zbtn').onpointerdown=e=>e.stopPropagation();
+      const bd=t.querySelector('.badge');
+      bd.ondblclick=e=>{e.stopPropagation();zoom(d.serial);};
+      bd.addEventListener('pointerdown',e=>{
+        if(!t.classList.contains('zoom')||e.button!==0)return;
+        e.stopPropagation(); e.preventDefault();
+        bd.setPointerCapture(e.pointerId);
+        const sx=e.clientX, sy=e.clientY, sl=parseFloat(t.style.left)||0, st=parseFloat(t.style.top)||0;
+        const onMove=ev=>{
+          t.dataset.moved='1';
+          const nl=Math.max(0,Math.min(window.innerWidth-t.offsetWidth,sl+(ev.clientX-sx)));
+          const nt=Math.max(0,Math.min(window.innerHeight-24-t.offsetHeight,st+(ev.clientY-sy)));
+          t.style.left=nl+'px'; t.style.top=nt+'px';
+        };
+        const onUp=()=>{bd.removeEventListener('pointermove',onMove);bd.removeEventListener('pointerup',onUp);bd.removeEventListener('pointercancel',onUp);};
+        bd.addEventListener('pointermove',onMove); bd.addEventListener('pointerup',onUp); bd.addEventListener('pointercancel',onUp);
+      });
+      attachControl(t,d.serial);
+      tiles[d.serial]=t;
+      if(devs.length<=4) setTimeout(()=>startStream(d.serial,cv,onFrame), 20*Object.keys(tiles).length);
+    }
+    grid.appendChild(tiles[d.serial]);
+  });
+  layout(); paint();
+  if(devs.length>4) ensureBatchPump();
+}
+let ctxTargets=[], ctxLabel='', pkgCache=[];
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#ctx'))$('ctx').style.display='none';});
+function openDevCtx(e,d){
+  if(sel.size>1 && sel.has(d.serial)){
+    ctxTargets=[...sel];
+    ctxLabel=`${ctxTargets.length} Selected Devices`;
+  } else {
+    ctxTargets=[d.serial];
+    ctxLabel=d.label;
+  }
+  const m=$('ctx');
+  const selAllBtn=(devs.length>1 && sel.size<devs.length)?`<button onclick="selAll(true);$('ctx').style.display='none'">☑ Select All (${devs.length})</button><hr>`:'';
+  const hasOtgCtx=ctxTargets.some(s=>s.includes(':')&&!s.startsWith('emulator-'));
+  const otgBtn=hasOtgCtx?`<button onclick="ctxDisconnectOtg()">🔌 Remove OTG</button><hr>`:'';
+  const renBtn=ctxTargets.length===1?`<button onclick="ctxRenameDevice()">✏️ Rename Device...</button>`:'';
+  const hasCustom=ctxTargets.some(s=>{const x=devs.find(d=>d.serial===s);return x&&x.custom_name;});
+  const rstBtn=hasCustom?`<button onclick="ctxResetNames()">↺ Reset Name (ID)</button>`:'';
+  m.innerHTML=`
+    <div style="padding:4px 10px;font-size:11px;color:var(--muted);font-weight:700">${ctxLabel}</div><hr>
+    ${selAllBtn}
+    ${renBtn}${rstBtn}${(renBtn||rstBtn)?'<hr>':''}
+    <button onclick="ctxInstallApks()">📦 Install IPA (Multi)...</button>
+    <button onclick="ctxOpenUninstall()">🗑️ Uninstall App...</button>
+    <button onclick="ctxPushFiles()">📁 Push File (Multi)...</button><hr>
+    ${otgBtn}
+    <button onclick="ctxPower('twrp_unlock')">🔓 Unlock TWRP (Swipe)</button>
+    <button onclick="ctxPower('tcpip_5555')">🌐 Enable Port 5555</button>
+    <button onclick="ctxPower('reboot')">🔄 Reboot</button>
+    <button onclick="ctxPower('reboot_recovery')">♻️ Reboot Recovery</button>
+    <button onclick="ctxPower('shutdown')">⏻ Shutdown</button>`;
+  m.style.display='block';
+  m.style.left=Math.min(e.clientX, innerWidth-210)+'px';
+  m.style.top=Math.min(e.clientY, innerHeight-200)+'px';
+}
+function renderInstRows(items){
+  const tb=$('inst_tb'); if(!tb)return;
+  let doneCnt=0;
+  tb.innerHTML=items.map((it,idx)=>{
+    const st=it.status||'Pending';
+    if(st==='Success'||st==='Failed')doneCnt++;
+    const col=st==='Success'?'#22c55e':(st==='Failed'?'#ef4444':(st==='Installing...'?'var(--accent2)':'var(--muted)'));
+    const ic=st==='Success'?'✅ ':(st==='Failed'?'❌ ':((st==='Installing...'||st==='Pushing...')?'⏳ ':'• '));
+    const msg=it.detail?`${ic}${st}: ${it.detail}`:`${ic}${st}`;
+    return `<tr><td>${idx+1}</td><td>${it.device}</td><td>${it.apk}</td><td style="color:${col};font-weight:600">${msg}</td></tr>`;
+  }).join('');
+  $('inst_prog').textContent=`${doneCnt} / ${items.length}`;
+}
+async function ctxInstallApks(){
+  $('ctx').style.display='none'; if(!ctxTargets.length)return;
+  $('foot').textContent=`Select APK(s) for ${ctxLabel}...`;
+  try{
+    const r=await (await fetch('/api/start_install_apks?serials='+encodeURIComponent(ctxTargets.join(',')))).json();
+    if(!r.count||!r.job_id){$('foot').textContent='Install cancelled';return;}
+    $('inst_title').textContent=`📦 Install IPA Process — ${ctxLabel}`;
+    $('inst_close').disabled=true;
+    renderInstRows(r.items||[]);
+    $('inst_ov').style.display='flex';
+    const poll=setInterval(async()=>{
+      try{
+        const s=await (await fetch('/api/install_status?job_id='+encodeURIComponent(r.job_id))).json();
+        renderInstRows(s.items||[]);
+        if(s.done){
+          clearInterval(poll);
+          $('inst_close').disabled=false;
+          const okN=(s.items||[]).filter(x=>x.status==='Success').length;
+          $('foot').textContent=`Install complete: ${okN}/${(s.items||[]).length} succeeded`;
+        }
+      }catch(e){}
+    },400);
+  }catch(err){$('foot').textContent='Install APK error';}
+}
+async function ctxOpenUninstall(){
+  $('ctx').style.display='none'; if(!ctxTargets.length)return;
+  $('uninst_title').textContent=`Uninstall App — ${ctxLabel}`;
+  $('uninst_q').value=''; $('uninst_list').innerHTML='Loading installed APKs...';
+  $('uninst_ov').style.display='flex';
+  try{
+    const r=await (await fetch('/api/packages?serials='+encodeURIComponent(ctxTargets.join(',')))).json();
+    pkgCache=r.packages||[];
+    renderPkgs(pkgCache);
+  }catch(err){$('uninst_list').innerHTML='Failed to load packages';}
+}
+function renderPkgs(list){
+  const el=$('uninst_list');
+  if(!list.length){el.innerHTML='<div style="padding:8px;color:var(--muted)">No User Apps found (connect iPhone via USB)</div>';return;}
+  el.innerHTML=list.map(it=>{
+    const pkg=typeof it==='string'?it:it.pkg;
+    const lbl=typeof it==='string'?it:(it.label||it.pkg);
+    const sub=(lbl&&lbl!==pkg)?`<span style="color:var(--muted);font-size:10.5px;margin-left:auto">${pkg}</span>`:'';
+    return `<label><input type="checkbox" value="${pkg}"><span style="font-weight:600">${lbl}</span>${sub}</label>`;
+  }).join('');
+}
+function filterPkgs(){
+  const q=$('uninst_q').value.toLowerCase();
+  renderPkgs(pkgCache.filter(it=>{
+    const pkg=(typeof it==='string'?it:it.pkg).toLowerCase();
+    const lbl=(typeof it==='string'?it:(it.label||'')).toLowerCase();
+    return lbl.includes(q)||pkg.includes(q);
+  }));
+}
+async function doUninstall(){
+  if(!ctxTargets.length)return;
+  const selPkgs=[...$('uninst_list').querySelectorAll('input:checked')].map(x=>x.value);
+  if(!selPkgs.length)return;
+  $('uninst_ov').style.display='none';
+  $('foot').textContent=`Uninstalling ${selPkgs.length} APK(s) on ${ctxLabel}...`;
+  try{
+    const r=await (await fetch('/api/uninstall_apks?serials='+encodeURIComponent(ctxTargets.join(','))+'&pkgs='+encodeURIComponent(selPkgs.join(',')))).json();
+    const okN=(r.results||[]).filter(x=>x.ok).length;
+    const tot=(r.results||[]).length;
+    $('foot').textContent=`Uninstalled ${okN}/${tot} tasks across ${r.devices||ctxTargets.length} device(s)`;
+  }catch(err){$('foot').textContent='Uninstall App error';}
+}
+function ctxPower(kind){
+  $('ctx').style.display='none'; if(!ctxTargets.length)return;
+  fetch('/api/action?kind='+kind+'&serials='+encodeURIComponent(ctxTargets.join(',')));
+  $('foot').textContent=`Sent ${kind} to ${ctxLabel}`;
+}
+function openTg(e){
+  e.preventDefault();
+  fetch('/api/open_url?url='+encodeURIComponent('https://t.me/BOREY017'));
+}
+async function launchWly(){
+  try{
+    const r=await (await fetch('/api/launch_wly')).json();
+    $('foot').textContent=r.ok?'Opened WLY CONTROL.exe':(r.error||'Failed to open WLY CONTROL.exe');
+  }catch(e){$('foot').textContent='Error launching WLY CONTROL.exe';}
+}
+async function clearOtg(sers){
+  const u=sers?('/api/disconnect_otg?serials='+encodeURIComponent(sers.join(','))):'/api/disconnect_otg';
+  const r=await (await fetch(u)).json();
+  await scan();
+  $('foot').textContent=`Removed ${(r.removed||[]).length} OTG device(s)`;
+}
+function ctxDisconnectOtg(){
+  $('ctx').style.display='none';
+  const otgs=ctxTargets.filter(s=>s.includes(':')&&!s.startsWith('emulator-'));
+  if(otgs.length)clearOtg(otgs);
+}
+async function launchAirPlay(){
+  const b=$('btn_airplay'); if(b)b.disabled=true;
+  try{
+    const r=await (await fetch('/api/launch_airplay')).json();
+    if(r.ok){
+      $('foot').textContent=r.already_running
+        ?'AirPlay (UxPlay) is already running — on iPhone open Control Center > Screen Mirroring > UxPlay'
+        :'AirPlay (UxPlay 60FPS) started — on iPhone open Control Center > Screen Mirroring > UxPlay';
+    }else{
+      $('foot').textContent='AirPlay error: '+(r.error||'not found');
+    }
+  }catch(e){$('foot').textContent='AirPlay launch error';}
+  finally{if(b)b.disabled=false;}
+}
+async function scanOtg(useRanges){
+  const b=$('scanotg'); if(b){b.disabled=true;b.textContent='⏳ OTG...';}
+  const subs=(useRanges&&(S.subnets||[]).length)?S.subnets.join(','):'';
+  $('foot').textContent=subs?`Scanning subnets: ${subs}...`:'Scanning OTG / Network ADB (port 5555)...';
+  try{
+    const r=await (await fetch('/api/scan_otg'+(subs?'?subnets='+encodeURIComponent(subs):''))).json();
+    await scan();
+    const c=(r.connected||[]).length;
+    $('foot').textContent=c?`WDA: connected ${c} device(s)`:'OTG scan complete (no new port-5555 device found)';
+  }catch(e){$('foot').textContent='OTG scan error';}
+  finally{if(b){b.disabled=false;b.textContent='📡 WDA';}}
+}
+function ctxPushFiles(){
+  $('ctx').style.display='none'; if(!ctxTargets.length)return;
+  $('push_title').textContent=`📁 Push File (Multi) — ${ctxLabel}`;
+  $('push_dest').value=S.pushDest||'/Downloads';
+  $('push_ov').style.display='flex';
+}
+async function doPushFiles(){
+  const dest=($('push_dest').value||'/Downloads').trim();
+  S.pushDest=dest; save();
+  $('push_ov').style.display='none';
+  $('foot').textContent=`Select File(s) to push to ${dest}...`;
+  try{
+    const r=await (await fetch('/api/start_push_files?serials='+encodeURIComponent(ctxTargets.join(','))+'&dest='+encodeURIComponent(dest))).json();
+    if(!r.count||!r.job_id){$('foot').textContent='Push cancelled';return;}
+    $('inst_title').textContent=`📁 Push File Process — ${ctxLabel} (${r.dest||dest})`;
+    $('inst_col_name').textContent='File Name';
+    $('inst_close').disabled=true;
+    renderInstRows(r.items||[]);
+    $('inst_ov').style.display='flex';
+    const poll=setInterval(async()=>{
+      try{
+        const s=await (await fetch('/api/install_status?job_id='+encodeURIComponent(r.job_id))).json();
+        renderInstRows(s.items||[]);
+        if(s.done){
+          clearInterval(poll);
+          $('inst_close').disabled=false;
+          const okN=(s.items||[]).filter(x=>x.status==='Success').length;
+          $('foot').textContent=`Push complete: ${okN}/${(s.items||[]).length} succeeded`;
+        }
+      }catch(e){}
+    },350);
+  }catch(err){$('foot').textContent='Push file error';}
+}
+let renSerial='';
+function ctxRenameDevice(){
+  $('ctx').style.display='none'; if(ctxTargets.length!==1)return;
+  renSerial=ctxTargets[0];
+  const d=devs.find(x=>x.serial===renSerial);
+  $('ren_ser').textContent=`Device ID: ${renSerial}`;
+  $('ren_inp').value=(d&&d.custom_name)||'';
+  $('ren_ov').style.display='flex';
+  setTimeout(()=>$('ren_inp').focus(),40);
+}
+async function doRenameDevice(){
+  if(!renSerial)return;
+  const name=$('ren_inp').value.trim();
+  $('ren_ov').style.display='none';
+  try{
+    await fetch('/api/rename_device?serial='+encodeURIComponent(renSerial)+'&name='+encodeURIComponent(name));
+    await scan();
+    $('foot').textContent=name?`Renamed ${renSerial} → ${name}`:`Reset name → ${renSerial}`;
+  }catch(e){$('foot').textContent='Rename error';}
+}
+async function doResetRename(){
+  if(!renSerial)return;
+  $('ren_ov').style.display='none';
+  try{
+    await fetch('/api/rename_device?serial='+encodeURIComponent(renSerial)+'&name=');
+    await scan();
+    $('foot').textContent=`Reset name → ${renSerial}`;
+  }catch(e){$('foot').textContent='Reset name error';}
+}
+async function ctxResetNames(){
+  $('ctx').style.display='none'; if(!ctxTargets.length)return;
+  try{
+    await fetch('/api/rename_device?serials='+encodeURIComponent(ctxTargets.join(','))+'&name=');
+    await scan();
+    $('foot').textContent=`Reset name to Device ID for ${ctxTargets.length} device(s)`;
+  }catch(e){$('foot').textContent='Reset name error';}
+}
+function batchPushFiles(){
+  ctxTargets=sel.size?[...sel]:devs.map(d=>d.serial);
+  ctxLabel=`${ctxTargets.length} Device(s)`;
+  ctxPushFiles();
+}
+function batchInstall(){
+  ctxTargets=sel.size?[...sel]:devs.map(d=>d.serial);
+  ctxLabel=`${ctxTargets.length} Device(s)`;
+  ctxInstallApks();
+}
+function batchUninstall(){
+  ctxTargets=sel.size?[...sel]:devs.map(d=>d.serial);
+  ctxLabel=`${ctxTargets.length} Device(s)`;
+  ctxOpenUninstall();
+}
+function sendBatchText(){
+  const v=($('ctrl_txt').value||'').trim(); if(!v)return;
+  const t=sel.size?[...sel]:devs.map(d=>d.serial);
+  fetch('/api/action?kind=send_text&serials='+encodeURIComponent(t.join(','))+'&val='+encodeURIComponent(v));
+  $('foot').textContent=`Sent text to ${t.length} device(s)`;
+}
+function openBatchUrl(){
+  const v=($('ctrl_txt').value||'').trim(); if(!v)return;
+  const t=sel.size?[...sel]:devs.map(d=>d.serial);
+  fetch('/api/action?kind=open_url&serials='+encodeURIComponent(t.join(','))+'&val='+encodeURIComponent(v));
+  $('foot').textContent=`Opened URL on ${t.length} device(s)`;
+}
+let _lastDevsSig='', _autoScanBusy=false;
+function _devsSig(arr){return (arr||[]).map(d=>`${d.serial}|${d.mode||''}|${d.label||''}`).join(';');}
+async function scan(){
+  try{devs=await (await fetch('/api/devices')).json();}catch(e){devs=[];}
+  if(zoomed&&!devs.some(d=>d.serial===zoomed))zoom(zoomed);
+  sel=new Set([...sel].filter(s=>devs.some(d=>d.serial===s)));
+  _lastDevsSig=_devsSig(devs);
+  build();
+}
+function act(kind){const t=sel.size?[...sel]:devs.map(d=>d.serial); t.forEach(s=>fetch(`/api/action?kind=${kind}&serial=${encodeURIComponent(s)}`));}
+setInterval(async()=>{
+  try{
+    const ws=await (await fetch('/api/wda_states')).json();
+    let msgs=[];
+    for(const s in tiles){
+      const info=ws[s]||{};
+      const stTxt=info.state||'connecting';
+      const e=tiles[s].querySelector('.st');
+      if(e&&e.style.display!=='none')e.textContent=stTxt+'…';
+      const b=tiles[s].querySelector('.badge');
+      if(b){
+        const baseLbl=b.dataset.baseLabel||b.textContent.replace(/ • WDA.*$/,'');
+        b.dataset.baseLabel=baseLbl;
+        if(info.wda_ready){b.textContent=baseLbl+' • WDA ✓';b.title='Touch control active (WDA ready)';}
+        else if(info.wda_error){b.textContent=baseLbl+' • View Only';b.title='WDA: '+info.wda_error;msgs.push(baseLbl+': '+info.wda_error);}
+        else{b.textContent=baseLbl;b.title='Waiting for WDA (:8100)';}
+      }
+    }
+    if(msgs.length&&$('foot'))$('foot').textContent='WDA: '+msgs[0];
+  }catch(e){}
+},1500);
+setInterval(async()=>{
+  if(_autoScanBusy)return;
+  _autoScanBusy=true;
+  try{
+    const next=await (await fetch('/api/devices')).json();
+    const sig=_devsSig(next);
+    if(sig!==_lastDevsSig){
+      const oldMap=new Map(devs.map(d=>[d.serial,d]));
+      const newMap=new Map(next.map(d=>[d.serial,d]));
+      const lost=[...oldMap.values()].filter(d=>!newMap.has(d.serial)).map(d=>d.label||d.serial);
+      const added=[...newMap.values()].filter(d=>!oldMap.has(d.serial)).map(d=>d.label||d.serial);
+      devs=next;
+      if(zoomed&&!newMap.has(zoomed))zoom(zoomed);
+      sel=new Set([...sel].filter(s=>newMap.has(s)));
+      _lastDevsSig=sig;
+      build();
+      if(lost.length)$('foot').textContent=`⚠ Disconnected: ${lost.join(', ')}`;
+      else if(added.length)$('foot').textContent=`✅ Connected: ${added.join(', ')}`;
+    }
+  }catch(e){}
+  finally{_autoScanBusy=false;}
+},2500);
+
+// ---------------- stream reader: /stream (<=4 devs) or batched /api/frames (5-200 devs) ----------------
+const batchSeqs={}, drawQ={};
+let batchRunning=false;
+function drawJpg(serial,jpg){
+  const q=drawQ[serial]||(drawQ[serial]={pending:null,busy:false});
+  q.pending=jpg;
+  if(q.busy)return; q.busy=true;
+  (async()=>{
+    while(q.pending){
+      const data=q.pending; q.pending=null;
+      const t=tiles[serial]; if(!t)continue;
+      const cv=t.querySelector('canvas'); if(!cv)continue;
+      try{
+        const bmp=await createImageBitmap(new Blob([data],{type:'image/jpeg'}));
+        if(cv.width!==bmp.width||cv.height!==bmp.height){cv.width=bmp.width;cv.height=bmp.height;}
+        cv.getContext('2d').drawImage(bmp,0,0); bmp.close();
+        const st=t.querySelector('.st'); if(st)st.style.display='none';
+        const r=cv.width/cv.height; if(Math.abs((ratios[serial]||0)-r)>0.02){ratios[serial]=r;scheduleLayout();}
+      }catch(e){}
+    }
+    q.busy=false;
+  })();
+}
+function ensureBatchPump(){
+  if(batchRunning)return; batchRunning=true;
+  (async function pump(){
+    while(devs.length>4){
+      const list=devs.map(d=>d.serial);
+      const chunks=[];
+      for(let i=0;i<list.length;i+=25)chunks.push(list.slice(i,i+25));
+      await Promise.all(chunks.map(async ch=>{
+        try{
+          const seqs=ch.map(s=>batchSeqs[s]??-1).join(',');
+          const res=await fetch('/api/frames?serials='+encodeURIComponent(ch.join(','))+'&seqs='+encodeURIComponent(seqs));
+          const ab=await res.arrayBuffer();
+          const dv=new DataView(ab), u8=new Uint8Array(ab), dec=new TextDecoder();
+          let off=0;
+          while(off+10<=ab.byteLength){
+            const sl=dv.getUint16(off); const seq=dv.getUint32(off+2); const jl=dv.getUint32(off+6); off+=10;
+            if(off+sl+jl>ab.byteLength)break;
+            const ser=dec.decode(u8.subarray(off,off+sl)); off+=sl;
+            const jpg=u8.slice(off,off+jl); off+=jl;
+            batchSeqs[ser]=seq;
+            drawJpg(ser,jpg);
+          }
+        }catch(e){}
+      }));
+      await new Promise(r=>setTimeout(r,35));
+    }
+    batchRunning=false;
+  })();
+}
+function startStream(serial,cv,onFrame){
+  const ctx=cv.getContext('2d'); let pending=null, busy=false;
+  async function draw(){
+    if(busy)return; busy=true;
+    while(pending){const jpg=pending;pending=null;
+      try{const bmp=await createImageBitmap(new Blob([jpg],{type:'image/jpeg'}));
+        if(cv.width!==bmp.width||cv.height!==bmp.height){cv.width=bmp.width;cv.height=bmp.height;}
+        ctx.drawImage(bmp,0,0);bmp.close();window.__drawn=(window.__drawn||0)+1;onFrame();}catch(e){window.__err=String(e);}}
+    busy=false;
+  }
+  const dec=new TextDecoder(), CRLF2=[13,10,13,10];
+  (async function loop(){
+    if(!tiles[serial])return;
+    try{
+      const r=await fetch('/stream?serial='+encodeURIComponent(serial)); const rd=r.body.getReader();
+      let buf=new Uint8Array(0);
+      for(;;){
+        const {value,done}=await rd.read(); if(done)break;
+        const nb=new Uint8Array(buf.length+value.length); nb.set(buf);nb.set(value,buf.length); buf=nb;
+        for(;;){
+          let he=-1; for(let i=0;i+3<buf.length&&i<400;i++){if(buf[i]===13&&buf[i+1]===10&&buf[i+2]===13&&buf[i+3]===10){he=i;break;}}
+          if(he<0)break;
+          const m=/Content-Length:\s*(\d+)/i.exec(dec.decode(buf.subarray(0,he))); if(!m){buf=buf.subarray(he+4);continue;}
+          const len=+m[1], end=he+4+len; if(buf.length<end+2)break;
+          pending=buf.slice(he+4,end); buf=buf.subarray(end+2); draw();
+        }
+      }
+    }catch(e){}
+    setTimeout(loop,1000);
+  })();
+}
+
+// ---------------- live control ----------------
+const sendQ={};
+function _ctlOne(serial,kind,params,coalesce){
+  const q=sendQ[serial]||(sendQ[serial]={items:[],busy:false});
+  const url=`/api/ctl/${kind}?serial=${encodeURIComponent(serial)}&`+new URLSearchParams(params);
+  const last=q.items[q.items.length-1];
+  if(coalesce&&last&&last.c)last.url=url; else q.items.push({url,c:coalesce});
+  if(q.busy)return; q.busy=true;
+  (async()=>{while(q.items.length){const it=q.items.shift();try{await fetch(it.url,{keepalive:true});}catch(e){}} q.busy=false;})();
+}
+function ctl(serial,kind,params,coalesce){
+  _ctlOne(serial,kind,params,coalesce);
+  if(!S.sync)return;
+  const targets=(sel.size?[...sel]:devs.map(d=>d.serial)).filter(s=>s!==serial);
+  for(const ts of targets){
+    if(params&&params.w>0&&params.h>0&&tiles[ts]){
+      const cv=tiles[ts].querySelector('canvas');
+      const tw=(cv&&cv.width>=10)?cv.width:params.w, th=(cv&&cv.height>=10)?cv.height:params.h;
+      const sp={...params,x:Math.round(params.x*tw/params.w),y:Math.round(params.y*th/params.h),w:tw,h:th};
+      _ctlOne(ts,kind,sp,coalesce);
+    } else {
+      _ctlOne(ts,kind,params,coalesce);
+    }
+  }
+}
+function pos(t,ev){
+  const im=t.querySelector('canvas'); if(im.width<10)return null;
+  const r=im.getBoundingClientRect(), W=im.width,H=im.height, sc=Math.min(r.width/W,r.height/H);
+  const ox=(r.width-W*sc)/2, oy=(r.height-H*sc)/2;
+  let x=(ev.clientX-r.left-ox)/sc, y=(ev.clientY-r.top-oy)/sc;
+  x=Math.max(0,Math.min(W-1,x)); y=Math.max(0,Math.min(H-1,y));
+  return {x:Math.round(x),y:Math.round(y),w:W,h:H};
+}
+function attachControl(t,serial){
+  t.tabIndex=0; let down=false;
+  t.querySelector('.badge').onclick=e=>{e.stopPropagation();toggle(serial,e.ctrlKey);};
+  t.addEventListener('contextmenu',e=>e.preventDefault());
+  t.addEventListener('pointerdown',e=>{
+    if(e.target.closest('.badge,.zbtn'))return;
+    t.focus(); document.querySelectorAll('.tile.act').forEach(x=>x.classList.remove('act')); t.classList.add('act');
+    if(e.ctrlKey){toggle(serial,true);}
+    else if(!(sel.size>1&&sel.has(serial))){if(!sel.has(serial)||sel.size!==1){sel=new Set([serial]);paint();}}
+    if(e.button===2){ctl(serial,'key',{code:4,a:'down'});ctl(serial,'key',{code:4,a:'up'});return;}
+    if(e.button===1){e.preventDefault();ctl(serial,'key',{code:3,a:'down'});ctl(serial,'key',{code:3,a:'up'});return;}
+    const p=pos(t,e); if(!p)return; down=true; t.setPointerCapture(e.pointerId);
+    ctl(serial,'touch',{a:'down',...p});
+  });
+  t.addEventListener('pointermove',e=>{ if(!down)return; const p=pos(t,e); if(p)ctl(serial,'touch',{a:'move',...p},true); });
+  const up=e=>{ if(!down)return; down=false; const p=pos(t,e); if(p)ctl(serial,'touch',{a:'up',...p}); };
+  t.addEventListener('pointerup',up); t.addEventListener('pointercancel',up);
+  t.addEventListener('wheel',e=>{e.preventDefault(); const p=pos(t,e); if(!p)return; ctl(serial,'scroll',{...p,v:e.deltaY<0?12000:-12000}); },{passive:false});
+  t.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&zoomed){zoom(zoomed);e.preventDefault();return;}
+    const map={Enter:66,Backspace:67,Delete:112,Escape:4,Tab:61,ArrowUp:19,ArrowDown:20,ArrowLeft:21,ArrowRight:22,' ':62};
+    if(e.ctrlKey||e.metaKey||e.altKey)return;
+    if(e.key.length===1&&e.key!==' '){ctl(serial,'text',{t:e.key});e.preventDefault();}
+    else if(map[e.key]){ctl(serial,'key',{code:map[e.key],a:'down'});ctl(serial,'key',{code:map[e.key],a:'up'});e.preventDefault();}
+  });
+  t.addEventListener('paste',e=>{const tx=(e.clipboardData||window.clipboardData).getData('text'); if(tx)ctl(serial,'text',{t:tx}); e.preventDefault();});
+}
+addEventListener('keydown',e=>{ if(e.key==='Escape'&&zoomed&&!e.target.closest('.tile'))zoom(zoomed); });
+
+// ---- lock: no browser menu, no zoom, no reload/save/view-source/devtools shortcuts ----
+addEventListener('contextmenu',e=>e.preventDefault(),true);
+addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault();},{passive:false,capture:true});
+['gesturestart','gesturechange','gestureend'].forEach(g=>addEventListener(g,e=>e.preventDefault()));
+addEventListener('dragstart',e=>e.preventDefault());
+addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();
+  if((e.ctrlKey||e.metaKey)&&['+','-','=','_','0','r','s','u','p','f','g'].includes(k)||['F5','F12','F3'].includes(e.key)||(e.ctrlKey&&e.shiftKey&&['i','j','c','r'].includes(k))||(e.altKey&&['arrowleft','arrowright'].includes(k))){
+    e.preventDefault();e.stopPropagation();}
+},true);
+(async function init(){
+  try{
+    const saved=await (await fetch('/api/ui_settings')).json();
+    if(saved&&typeof saved==='object')Object.assign(S,saved);
+  }catch(e){}
+  const ir=S.ipRange||{};
+  ['s1','s2','s3','s4','e1','e2','e3','e4'].forEach(k=>{
+    const el=$('ip_'+k);
+    if(el){
+      if(ir[k]!==undefined)el.value=ir[k];
+      el.addEventListener('change',()=>{S.ipRange=S.ipRange||{};S.ipRange[k]=el.value;save();});
+    }
+  });
+  if($('box_net_ip')){
+    if(S.boxNetIp)$('box_net_ip').value=S.boxNetIp;
+    $('box_net_ip').addEventListener('change',()=>{S.boxNetIp=$('box_net_ip').value.trim();save();});
+  }
+  if(S.boxConnTab&&['serial','net'].includes(S.boxConnTab)){
+    ['serial','net'].forEach(t=>{$('bctab_'+t).classList.toggle('act',t===S.boxConnTab);$('bcpane_'+t).style.display=t===S.boxConnTab?'':'none';});
+  }
+  if($('box_cfg_ip')&&S.boxCfgIp)$('box_cfg_ip').value=S.boxCfgIp;
+  if($('box_cfg_mask')&&S.boxCfgMask)$('box_cfg_mask').value=S.boxCfgMask;
+  if($('box_cfg_gw')&&S.boxCfgGw)$('box_cfg_gw').value=S.boxCfgGw;
+  ['box_cfg_ip','box_cfg_mask','box_cfg_gw'].forEach(id=>{
+    const el=$(id); if(!el)return;
+    el.addEventListener('change',()=>{S[id==='box_cfg_ip'?'boxCfgIp':(id==='box_cfg_mask'?'boxCfgMask':'boxCfgGw')]=el.value.trim();save();});
+  });
+  applyTheme(); applyLang(); showSet();
+  await fetch('/api/settings?'+new URLSearchParams({size:S.size,fps:S.fps,quality:S.quality,screen_off:S.screenOff?1:0}));
+  if(S.autoScan!==false)scan();
+  if(Array.isArray(S.boxPorts)&&S.boxPorts.length){
+    try{
+      const st=await (await fetch('/api/box/state?ports=1')).json();
+      const avail=new Set(st.ports||[]);
+      const toConn=S.boxPorts.filter(p=>avail.has(p));
+      if(toConn.length)fetch('/api/box/connect?'+new URLSearchParams({type:'serial',ports:toConn.join(',')})).catch(()=>{});
+    }catch(e){}
+  }
+})();
+
+let _c200Ser='', _c200App='facebook', _c200Slot=1, _c200Data=null;
+async function openContainers(serial){
+  const devSel=$('c200_dev'); devSel.innerHTML='';
+  for(const d of devs){
+    const o=document.createElement('option'); o.value=d.serial; o.textContent=d.label||d.serial; devSel.appendChild(o);
+  }
+  const pick=serial||([...sel][0])||(devs[0]&&devs[0].serial)||'';
+  if(pick) devSel.value=pick;
+  _c200Ser=devSel.value||'';
+  devSel.onchange=()=>{_c200Ser=devSel.value; c200Load(); c200CheckSsh();};
+  $('c200_ov').style.display='flex';
+  await c200Load();
+  c200CheckSsh();
+}
+async function c200Load(){
+  if(!_c200Ser)return;
+  const r=await fetch('/api/containers/state?'+new URLSearchParams({serial:_c200Ser,app:_c200App}));
+  const d=await r.json(); _c200Data=d;
+  $('c200_cnt').textContent=`${d.used_count}/${d.max_slots}`;
+  $('c200_url').value=d.lan_url||'';
+  if(d.ssh){$('c200_u').value=d.ssh.user||'root'; $('c200_pt').value=d.ssh.port||22;}
+  const apps=$('c200_apps'); apps.innerHTML='';
+  for(const a of d.apps){
+    const b=document.createElement('button');
+    b.className='c200-app'+(a.id===d.app.id?' act':'');
+    b.textContent=`${a.icon} ${a.name}`;
+    b.onclick=()=>{_c200App=a.id; c200Load();};
+    apps.appendChild(b);
+  }
+  if(d.active_slot>0 && !_c200Slot) _c200Slot=d.active_slot;
+  c200Render();
+}
+function c200Render(){
+  if(!_c200Data)return;
+  const g=$('c200_grid'); g.innerHTML='';
+  for(const s of _c200Data.slots){
+    const el=document.createElement('div');
+    el.className='c200-s'+(s.status==='active'?' active':(s.status==='saved'?' saved':''))+(s.slot===_c200Slot?' sel':'');
+    el.textContent=s.slot;
+    el.title=s.label?`#${s.slot}: ${s.label}`:`Slot #${s.slot}`;
+    el.onclick=()=>{_c200Slot=s.slot; c200Render();};
+    el.ondblclick=()=>{_c200Slot=s.slot; c200Switch();};
+    g.appendChild(el);
+  }
+  const cur=_c200Data.slots[_c200Slot-1]||{};
+  $('c200_info').textContent=`Slot #${_c200Slot} (${(cur.status||'empty').toUpperCase()})`;
+  $('c200_note').value=cur.label||cur.note||'';
+}
+async function c200CheckSsh(){
+  if(!_c200Ser)return;
+  $('c200_ssh').textContent='SSH: ...';
+  try{
+    const r=await (await fetch('/api/containers/ssh_check?'+new URLSearchParams({serial:_c200Ser}))).json();
+    $('c200_ssh').textContent=r.ssh_ready?'SSH ✓':'WDA Only';
+    $('c200_ssh').style.color=r.ssh_ready?'#4ade80':'#fcd34d';
+    $('c200_st').textContent=r.detail||'';
+  }catch(e){$('c200_ssh').textContent='SSH ?';}
+}
+function c200ToggleSshCfg(){
+  const el=$('c200_ssh_cfg');
+  el.style.display=el.style.display==='flex'?'none':'flex';
+}
+async function c200SaveSsh(){
+  await fetch('/api/containers/ssh_config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user:$('c200_u').value,password:$('c200_p').value,port:+$('c200_pt').value||22})});
+  $('c200_st').textContent='SSH settings saved';
+  c200CheckSsh();
+}
+async function c200Switch(){
+  if(!_c200Ser)return;
+  const targets=$('c200_sync').checked&&sel.size?[...sel]:[_c200Ser];
+  $('c200_st').textContent=`Switching Slot #${_c200Slot} on ${targets.length} device(s)...`;
+  let last=null;
+  for(const ts of targets){
+    const r=await fetch('/api/containers/switch',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({serial:ts,app:_c200App,slot:_c200Slot,launch:true})});
+    last=await r.json();
+  }
+  if(last) $('c200_st').textContent=`Slot #${last.active_slot} active (${last.mode}${last.launched?' • App opened':''})`;
+  await c200Load();
+}
+async function c200SaveNote(){
+  if(!_c200Ser)return;
+  await fetch('/api/containers/meta',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({serial:_c200Ser,app:_c200App,slot:_c200Slot,label:$('c200_note').value})});
+  $('c200_st').textContent=`Saved label for Slot #${_c200Slot}`;
+  await c200Load();
+}
+async function c200Clear(){
+  if(!_c200Ser)return;
+  await fetch('/api/containers/clear',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({serial:_c200Ser,app:_c200App,slot:_c200Slot})});
+  $('c200_st').textContent=`Cleared Slot #${_c200Slot}`;
+  await c200Load();
+}
+function c200CopyUrl(){
+  const u=$('c200_url').value; if(!u)return;
+  navigator.clipboard?.writeText(u).catch(()=>{});
+  $('c200_st').textContent='Copied iPhone Safari URL!';
+}
+</script></body></html>

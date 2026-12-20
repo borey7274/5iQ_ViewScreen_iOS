@@ -1,0 +1,9 @@
+Package: com.5iq.iosdaemon
+Name: 5iQ iOS Helper Daemon
+Version: 1.0.0
+Architecture: iphoneos-arm64
+Description: Ultra-fast IOHIDEvent touch, IOSurface MJPEG stream (30-60 FPS), and local 200-slot container swapper for Dopamine Rootless iOS.
+Maintainer: 5iQ Farm
+Author: 5iQ Farm
+Section: System
+Depends: firmware (>= 15.0)

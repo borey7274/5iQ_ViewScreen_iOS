@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="5iQ RRS & 200 Slots">
+<title>5iQ iOS RRS & 200-Slot Containers</title>
+<style>
+:root{
+  --bg:#0b0e14; --panel:#131822; --card:#1b2230; --line:#293244;
+  --text:#f0f4f8; --muted:#8e9bb0; --gold:#f5c542; --green:#2ecc71;
+  --blue:#3b82f6; --orange:#f97316; --red:#ef4444; --empty:#252d3d;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;height:100%;overflow:hidden}
+.wrap{display:flex;flex-direction:column;height:100dvh;max-width:780px;margin:0 auto;background:var(--bg)}
+.top{padding:8px 10px;background:var(--panel);border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:7px;flex-shrink:0}
+.row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.badge{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+.badge.ok{border-color:#2ecc7166;color:#4ade80}
+.badge.warn{border-color:#f5c54266;color:#fcd34d}
+select,input{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:12px;outline:none}
+.apps{display:flex;gap:5px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.apps::-webkit-scrollbar{display:none}
+.appbtn{flex:0 0 auto;background:var(--card);color:var(--muted);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:4px}
+.appbtn.act{background:linear-gradient(135deg,#d4a017,#f5c542);color:#111;border-color:#f5c542}
+
+.rrs-box{background:var(--panel);border-bottom:1px solid var(--line);padding:8px 10px;display:flex;flex-direction:column;gap:7px;flex-shrink:0}
+.rrs-actions{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:center}
+.btn-reset{background:linear-gradient(135deg,#ea580c,#f97316);border:1px solid #fb923c;color:#fff;border-radius:10px;padding:9px 12px;font-size:13px;font-weight:800;cursor:pointer;letter-spacing:.4px}
+.btn-restore{background:linear-gradient(135deg,#1d4ed8,#3b82f6);border:1px solid #60a5fa;color:#fff;border-radius:10px;padding:9px 12px;font-size:13px;font-weight:800;cursor:pointer;letter-spacing:.4px}
+.btn-reset:disabled,.btn-restore:disabled{opacity:.5;cursor:not-allowed}
+.rrs-cfg{display:flex;flex-direction:column;gap:6px;padding-top:4px;border-top:1px dashed var(--line)}
+.rrs-cfg.hide{display:none}
+.rrs-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.chk-row{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:11.5px;color:#cbd5e1}
+.chk-row label{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+.chk-row input[type=checkbox]{accent-color:var(--gold);margin:0}
+
+.toolbar{display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(--bg);border-bottom:1px solid var(--line);flex-shrink:0}
+.toolbar input{flex:1;min-width:90px}
+.seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{background:none;border:none;color:var(--muted);padding:5px 9px;font-size:11.5px;font-weight:700;cursor:pointer}
+.seg button.act{background:var(--gold);color:#111}
+
+.main{flex:1;overflow-y:auto;padding:8px 10px}
+.grid{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}
+@media(max-width:440px){.grid{grid-template-columns:repeat(8,1fr);gap:4px}}
+.slot{aspect-ratio:1/1;border-radius:8px;background:var(--empty);border:1.5px solid #353f52;color:#b8c4d4;font-size:10.5px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;user-select:none;position:relative;transition:transform .08s}
+.slot:active{transform:scale(.92)}
+.slot.saved{background:#163628;border-color:#2ecc7188;color:#86efac}
+.slot.active{background:linear-gradient(135deg,#1d4ed8,#2563eb);border-color:var(--gold);color:#fff;box-shadow:0 0 0 2px #f5c54255}
+.slot.sel{outline:2px solid #fff;outline-offset:1px}
+.slot .dot{width:5px;height:5px;border-radius:50%;position:absolute;top:3px;right:3px}
+.slot.active .dot{background:var(--gold)}
+.slot.saved .dot{background:var(--green)}
+.slot .star{position:absolute;top:1px;left:3px;font-size:9px;color:var(--gold)}
+
+.list{display:flex;flex-direction:column;gap:6px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;align-items:center;gap:8px;cursor:pointer}
+.item.active{border-color:var(--gold);background:#172542}
+.item.sel{outline:2px solid #fff}
+.item .num{width:28px;height:28px;border-radius:7px;background:var(--panel);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;flex-shrink:0}
+.item .meta{flex:1;min-width:0}
+.item .ttl{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .sub{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.star-btn{background:none;border:none;font-size:16px;cursor:pointer;padding:2px 4px;color:var(--muted)}
+.star-btn.on{color:var(--gold)}
+
+.bot{background:var(--panel);border-top:1px solid var(--line);padding:8px 10px;display:flex;flex-direction:column;gap:6px;flex-shrink:0}
+.info{display:flex;align-items:center;justify-content:space-between;font-size:12px;gap:8px}
+.prof-pill{font-size:11px;color:#93c5fd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%}
+.actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:8px;padding:8px 10px;font-size:12px;font-weight:700;cursor:pointer;text-align:center}
+.btn.pri{background:linear-gradient(135deg,#d4a017,#f5c542);color:#111;border-color:#f5c542}
+.btn.dan{background:#3b181c;border-color:#ef444466;color:#fca5a5}
+.status{font-size:11px;color:var(--muted);min-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="row">
+      <select id="dev" style="flex:1;min-width:130px"></select>
+      <span class="badge" id="cnt">0/200</span>
+      <span class="badge warn" id="ssh_b" onclick="checkSsh()">SSH: ...</span>
+      <span class="badge" onclick="toggleCfg()">⚙ Spoof</span>
+    </div>
+    <div class="apps" id="apps"></div>
+  </div>
+
+  <div class="rrs-box">
+    <div class="rrs-actions">
+      <button class="btn-reset" id="btn_rst" onclick="doReset()">⚡ RESET (New)</button>
+      <button class="btn-restore" id="btn_res" onclick="doRestore()">▶ RESTORE</button>
+      <span class="badge" id="geo_b" onclick="checkGeo()">📍 Auto</span>
+    </div>
+    <div class="rrs-cfg hide" id="rrs_cfg">
+      <div class="rrs-grid">
+        <select id="m_min" onchange="saveRrs()"></select>
+        <select id="m_max" onchange="saveRrs()"></select>
+        <select id="v_min" onchange="saveRrs()"></select>
+        <select id="v_max" onchange="saveRrs()"></select>
+        <select id="loc_pre" onchange="saveRrs()"></select>
+        <select id="loc_mod" onchange="saveRrs()">
+          <option value="auto">Mode: Auto</option>
+          <option value="home">Mode: Home</option>
+          <option value="walking">Mode: Walking</option>
+          <option value="driving">Mode: Driving</option>
+        </select>
+      </div>
+      <div class="chk-row">
+        <label><input type="checkbox" id="c_scr" onchange="saveRrs()"> ScreenSize</label>
+        <label><input type="checkbox" id="c_nam" onchange="saveRrs()"> DeviceName</label>
+        <label><input type="checkbox" id="c_net" onchange="saveRrs()"> WIFI/SIM</label>
+        <label><input type="checkbox" id="c_lng" onchange="saveRrs()"> Language</label>
+        <label><input type="checkbox" id="c_tz" onchange="saveRrs()"> TimeZone</label>
+        <label><input type="checkbox" id="c_kc" onchange="saveRrs()"> Keychain Reset</label>
+        <label><input type="checkbox" id="c_ao" onchange="saveRrs()"> Auto Open</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <input id="q_in" placeholder="Search slot / label / model..." oninput="renderSlots()">
+    <select id="sort_sel" onchange="renderSlots()">
+      <option value="slot">Slot #</option>
+      <option value="bookmark">★ Star</option>
+      <option value="name">Name</option>
+      <option value="date">Date</option>
+    </select>
+    <div class="seg">
+      <button id="v_grid" class="act" onclick="setView('grid')">Grid</button>
+      <button id="v_list" onclick="setView('list')">List</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="grid" id="grid"></div>
+    <div class="list" id="list" style="display:none"></div>
+  </div>
+
+  <div class="bot">
+    <div class="info">
+      <span id="sel_info" style="font-weight:700">Slot #1</span>
+      <span class="prof-pill" id="prof_info">No spoof profile</span>
+    </div>
+    <div class="row">
+      <input id="note_in" placeholder="Account label / note..." style="flex:1">
+    </div>
+    <div class="actions">
+      <button class="btn pri" onclick="saveNote()">💾 Save Label</button>
+      <button class="btn" onclick="toggleStar()">★ Bookmark</button>
+      <button class="btn dan" onclick="clearSlot()">🗑 Clear</button>
+    </div>
+    <div class="status" id="st">Ready</div>
+  </div>
+</div>
+
+<script>
+const qs = new URLSearchParams(location.search);
+let curSerial = qs.get('serial') || '';
+let curApp = qs.get('app') || 'facebook';
+let selSlot = 1;
+let viewMode = 'grid';
+let stateData = null;
+
+async function api(url, body){
+  const opt = body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : {};
+  const r = await fetch(url, opt);
+  return await r.json();
+}
+
+function toggleCfg(){
+  document.getElementById('rrs_cfg').classList.toggle('hide');
+}
+
+function setView(m){
+  viewMode = m;
+  document.getElementById('v_grid').classList.toggle('act', m==='grid');
+  document.getElementById('v_list').classList.toggle('act', m==='list');
+  document.getElementById('grid').style.display = m==='grid' ? 'grid' : 'none';
+  document.getElementById('list').style.display = m==='list' ? 'flex' : 'none';
+  renderSlots();
+}
+
+async function init(){
+  try{
+    const devs = await api('/api/devices');
+    const sel = document.getElementById('dev');
+    sel.innerHTML = '';
+    for(const d of devs){
+      const o = document.createElement('option');
+      o.value = d.serial;
+      o.textContent = d.label || d.serial;
+      sel.appendChild(o);
+    }
+    if(curSerial && devs.some(d=>d.serial===curSerial)) sel.value = curSerial;
+    else if(devs.length) curSerial = sel.value = devs[0].serial;
+    sel.onchange = ()=>{ curSerial = sel.value; loadState(); checkSsh(); };
+  }catch(e){}
+  await loadState();
+  checkSsh();
+}
+
+function fillSelect(id, items, val, isObj=false){
+  const el = document.getElementById(id);
+  el.innerHTML = '';
+  for(const it of items){
+    const o = document.createElement('option');
+    o.value = isObj ? it.id : it;
+    o.textContent = isObj ? it.label : it;
+    el.appendChild(o);
+  }
+  if(val) el.value = val;
+}
+
+async function loadState(){
+  if(!curSerial) return;
+  const d = await api(`/api/containers/state?serial=${encodeURIComponent(curSerial)}&app=${encodeURIComponent(curApp)}`);
+  stateData = d;
+  document.getElementById('cnt').textContent = `${d.used_count}/${d.max_slots}`;
+  const appsEl = document.getElementById('apps');
+  appsEl.innerHTML = '';
+  for(const a of d.apps){
+    const b = document.createElement('button');
+    b.className = 'appbtn' + (a.id === d.app.id ? ' act' : '');
+    b.textContent = `${a.icon} ${a.name}`;
+    b.onclick = ()=>{ curApp = a.id; loadState(); };
+    appsEl.appendChild(b);
+  }
+  const r = d.rrs || {};
+  fillSelect('m_min', d.models || [], r.model_min);
+  fillSelect('m_max', d.models || [], r.model_max);
+  fillSelect('v_min', d.ios_versions || [], r.ios_min);
+  fillSelect('v_max', d.ios_versions || [], r.ios_max);
+  fillSelect('loc_pre', d.location_presets || [], r.location_preset, true);
+  document.getElementById('loc_mod').value = r.location_mode || 'auto';
+  const fl = r.spoof_flags || {};
+  document.getElementById('c_scr').checked = fl.screen_size !== false;
+  document.getElementById('c_nam').checked = fl.device_name !== false;
+  document.getElementById('c_net').checked = fl.wifi_sim !== false;
+  document.getElementById('c_lng').checked = fl.language !== false;
+  document.getElementById('c_tz').checked = fl.timezone !== false;
+  document.getElementById('c_kc').checked = r.keychain_reset !== false;
+  document.getElementById('c_ao').checked = r.auto_open !== false;
+  document.getElementById('geo_b').textContent = `📍 ${(r.location_preset||'auto').toUpperCase()}`;
+
+  if(d.active_slot > 0 && selSlot === 1) selSlot = d.active_slot;
+  renderSlots();
+  updateSelInfo();
+}
+
+async function saveRrs(){
+  if(!curSerial) return;
+  const payload = {
+    serial: curSerial,
+    model_min: document.getElementById('m_min').value,
+    model_max: document.getElementById('m_max').value,
+    ios_min: document.getElementById('v_min').value,
+    ios_max: document.getElementById('v_max').value,
+    location_preset: document.getElementById('loc_pre').value,
+    location_mode: document.getElementById('loc_mod').value,
+    keychain_reset: document.getElementById('c_kc').checked,
+    auto_open: document.getElementById('c_ao').checked,
+    spoof_flags: {
+      screen_size: document.getElementById('c_scr').checked,
+      device_name: document.getElementById('c_nam').checked,
+      wifi_sim: document.getElementById('c_net').checked,
+      language: document.getElementById('c_lng').checked,
+      timezone: document.getElementById('c_tz').checked,
+      contacts: true,
+      ver_app_org: true,
+    }
+  };
+  await api('/api/containers/rrs_config', payload);
+  document.getElementById('geo_b').textContent = `📍 ${payload.location_preset.toUpperCase()}`;
+  document.getElementById('st').textContent = 'Spoof config saved';
+}
+
+function getFilteredSlots(){
+  if(!stateData) return [];
+  const q = (document.getElementById('q_in').value || '').trim().toLowerCase();
+  const sortBy = document.getElementById('sort_sel').value;
+  let arr = stateData.slots.slice();
+  if(q){
+    arr = arr.filter(s =>
+      String(s.slot).includes(q) ||
+      (s.label||'').toLowerCase().includes(q) ||
+      (s.model_summary||'').toLowerCase().includes(q) ||
+      (s.country||'').toLowerCase().includes(q)
+    );
+  }
+  if(viewMode === 'list' && !q){
+    const used = arr.filter(s => s.status !== 'empty');
+    if(used.length) arr = used;
+  }
+  if(sortBy === 'bookmark'){
+    arr.sort((a,b)=>(b.bookmark?1:0)-(a.bookmark?1:0) || a.slot-b.slot);
+  }else if(sortBy === 'name'){
+    arr.sort((a,b)=>(a.label||'zzz').localeCompare(b.label||'zzz') || a.slot-b.slot);
+  }else if(sortBy === 'date'){
+    arr.sort((a,b)=>(b.updated_at||'').localeCompare(a.updated_at||'') || a.slot-b.slot);
+  }
+  return arr;
+}
+
+function renderSlots(){
+  if(!stateData) return;
+  const items = getFilteredSlots();
+  if(viewMode === 'grid'){
+    const g = document.getElementById('grid');
+    g.innerHTML = '';
+    for(const s of items){
+      const div = document.createElement('div');
+      div.className = 'slot' + (s.status==='active'?' active':(s.status==='saved'?' saved':'')) + (s.slot===selSlot?' sel':'');
+      div.innerHTML = `${s.bookmark?'<span class="star">★</span>':''}<span>${s.slot}</span><span class="dot"></span>`;
+      div.title = `#${s.slot} ${s.label||''} ${s.model_summary||''}`.trim();
+      div.onclick = ()=>{ selSlot = s.slot; renderSlots(); updateSelInfo(); };
+      div.ondblclick = ()=>{ selSlot = s.slot; doRestore(); };
+      g.appendChild(div);
+    }
+  }else{
+    const l = document.getElementById('list');
+    l.innerHTML = '';
+    for(const s of items){
+      const div = document.createElement('div');
+      div.className = 'item' + (s.status==='active'?' active':'') + (s.slot===selSlot?' sel':'');
+      div.onclick = ()=>{ selSlot = s.slot; renderSlots(); updateSelInfo(); };
+      const title = s.label || `Slot #${s.slot}`;
+      const sub = [s.model_summary, s.country, s.updated_at].filter(Boolean).join(' • ') || s.status.toUpperCase();
+      div.innerHTML = `<div class="num">${s.slot}</div>
+        <div class="meta"><div class="ttl">${title}</div><div class="sub">${sub}</div></div>
+        <button class="star-btn ${s.bookmark?'on':''}" onclick="event.stopPropagation();selSlot=${s.slot};toggleStar()">★</button>`;
+      l.appendChild(div);
+    }
+  }
+}
+
+function updateSelInfo(){
+  if(!stateData) return;
+  const s = stateData.slots[selSlot-1] || {};
+  const tag = s.status==='active' ? 'ACTIVE' : (s.status==='saved' ? 'SAVED' : 'EMPTY');
+  document.getElementById('sel_info').textContent = `Slot #${selSlot} • ${tag}`;
+  document.getElementById('note_in').value = s.label || s.note || '';
+  const p = s.profile || {};
+  const pText = p.model_name ? `${p.model_name} • iOS ${p.ios_version}${p.countryCode?' • '+p.countryCode:''}` : 'No spoof profile';
+  document.getElementById('prof_info').textContent = pText;
+}
+
+async function checkSsh(){
+  if(!curSerial) return;
+  const b = document.getElementById('ssh_b');
+  b.textContent = 'SSH: ...';
+  try{
+    const r = await api(`/api/containers/ssh_check?serial=${encodeURIComponent(curSerial)}`);
+    b.className = 'badge ' + (r.ssh_ready ? 'ok' : 'warn');
+    b.textContent = r.ssh_ready ? 'SSH ✓' : 'WDA Only';
+    document.getElementById('st').textContent = r.detail || '';
+  }catch(e){ b.textContent = 'SSH ?'; }
+}
+
+async function checkGeo(){
+  const b = document.getElementById('geo_b');
+  b.textContent = '📍 ...';
+  try{
+    const r = await api(`/api/containers/geoip?serial=${encodeURIComponent(curSerial)}`);
+    b.textContent = r.countryCode ? `📍 ${r.countryCode} (${r.source})` : '📍 ?';
+    document.getElementById('st').textContent = r.ok ? `IP ${r.ip} -> ${r.city}, ${r.country} (${r.timezone})` : 'GeoIP lookup failed';
+  }catch(e){ b.textContent = '📍 err'; }
+}
+
+async function doReset(){
+  if(!curSerial) return;
+  document.getElementById('btn_rst').disabled = true;
+  document.getElementById('st').textContent = `Resetting Slot #${selSlot} (New Spoof + Clean Container)...`;
+  try{
+    const r = await api('/api/containers/reset', {serial:curSerial, app:curApp, slot:selSlot});
+    const p = r.profile || {};
+    document.getElementById('st').textContent = `RESET #${r.active_slot}: ${p.model_name||''} iOS ${p.ios_version||''} (${r.mode})`;
+    await loadState();
+  }catch(e){
+    document.getElementById('st').textContent = 'Reset failed: ' + e;
+  }finally{
+    document.getElementById('btn_rst').disabled = false;
+  }
+}
+
+async function doRestore(){
+  if(!curSerial) return;
+  document.getElementById('btn_res').disabled = true;
+  document.getElementById('st').textContent = `Restoring Slot #${selSlot}...`;
+  try{
+    const r = await api('/api/containers/restore', {serial:curSerial, app:curApp, slot:selSlot});
+    document.getElementById('st').textContent = `RESTORED #${r.active_slot} (${r.mode}${r.launched?' • App opened':''})`;
+    await loadState();
+  }catch(e){
+    document.getElementById('st').textContent = 'Restore failed: ' + e;
+  }finally{
+    document.getElementById('btn_res').disabled = false;
+  }
+}
+
+async function saveNote(){
+  if(!curSerial) return;
+  const val = document.getElementById('note_in').value.trim();
+  await api('/api/containers/meta', {serial:curSerial, app:curApp, slot:selSlot, label:val});
+  document.getElementById('st').textContent = `Saved label for Slot #${selSlot}`;
+  await loadState();
+}
+
+async function toggleStar(){
+  if(!curSerial || !stateData) return;
+  const s = stateData.slots[selSlot-1] || {};
+  await api('/api/containers/meta', {serial:curSerial, app:curApp, slot:selSlot, bookmark:!s.bookmark});
+  await loadState();
+}
+
+async function clearSlot(){
+  if(!curSerial) return;
+  await api('/api/containers/clear', {serial:curSerial, app:curApp, slot:selSlot});
+  document.getElementById('st').textContent = `Cleared Slot #${selSlot}`;
+  await loadState();
+}
+
+init();
+</script>
+</body>
+</html>

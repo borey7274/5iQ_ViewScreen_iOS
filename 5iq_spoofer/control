@@ -1,0 +1,9 @@
+Package: com.5iq.spoofer
+Name: 5iQSpoofer
+Version: 1.0.0
+Architecture: iphoneos-arm64
+Description: Per-app Device, Locale, and Location Spoofer for 5iQ ViewScreen iOS (Dopamine Rootless)
+Maintainer: 5iQ
+Author: 5iQ
+Section: Tweaks
+Depends: mobilesubstrate (>= 0.9.5000) | ellekit
