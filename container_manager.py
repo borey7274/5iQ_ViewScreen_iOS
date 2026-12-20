@@ -521,13 +521,60 @@ class ContainerManager:
                 except Exception:
                     pass
 
+    def _post_daemon_8200(self, serial: str, path: str, payload: dict, timeout: float = 12.0) -> dict | None:
+        """Send JSON POST to 5iq_ios_daemon (port 8200) over Wi-Fi or USB usbmux forwarder."""
+        if ":" in serial:
+            host = serial.split(":", 1)[0]
+            try:
+                r = requests.post(f"http://{host}:8200{path}", json=payload, headers={"Connection": "close"}, timeout=timeout)
+                if r.status_code == 200:
+                    return r.json()
+            except Exception:
+                return None
+            return None
+
+        tun = self._open_usb_ssh_tunnel(serial, ports=(8200,))
+        if not tun:
+            return None
+        host, port, stop_cb = tun
+        try:
+            r = requests.post(f"http://{host}:{port}{path}", json=payload, headers={"Connection": "close"}, timeout=timeout)
+            if r.status_code == 200:
+                return r.json()
+        except Exception:
+            pass
+        finally:
+            stop_cb()
+        return None
+
     def probe_ssh(self, serial: str) -> dict:
+        if ":" in serial:
+            host = serial.split(":", 1)[0]
+            try:
+                r = requests.get(f"http://{host}:8200/status", timeout=1.0)
+                if r.status_code == 200 and r.json().get("daemon") == "5iq":
+                    return {"ok": True, "ssh_ready": True, "detail": "5iQ Daemon Connected (Port 8200)"}
+            except Exception:
+                pass
+        else:
+            tun82 = self._open_usb_ssh_tunnel(serial, ports=(8200,))
+            if tun82:
+                h82, p82, stop82 = tun82
+                try:
+                    r = requests.get(f"http://{h82}:{p82}/status", timeout=1.2)
+                    if r.status_code == 200 and r.json().get("daemon") == "5iq":
+                        return {"ok": True, "ssh_ready": True, "detail": "5iQ Daemon Connected (USB 8200 — No OpenSSH needed)"}
+                except Exception:
+                    pass
+                finally:
+                    stop82()
+
         tun = self._open_usb_ssh_tunnel(serial)
         if not tun:
             return {
                 "ok": False,
                 "ssh_ready": False,
-                "detail": "SSH closed (open Dopamine Jailbreak & install OpenSSH in Sileo)",
+                "detail": "Daemon/SSH closed (install 5iq_ios_daemon or OpenSSH in Sileo)",
             }
         host, port, stop_cb = tun
         try:
@@ -692,16 +739,43 @@ fi
 
         geo = self.resolve_geoip(serial) if rrs_cfg.get("location_preset") == "auto" else None
         profile = self._generate_profile(rrs_cfg, app["bundle_id"], geo=geo)
-        swap_ok, swap_detail = self._ssh_apply_rrs(
-            serial,
-            app["bundle_id"],
-            prev_slot,
-            slot_num,
-            profile=profile,
-            wipe_target=True,
-            keychain_reset=bool(rrs_cfg.get("keychain_reset", True)),
-        )
-        mode = "ssh_rrs_reset" if swap_ok else "profile_only"
+        do_launch = bool(rrs_cfg.get("auto_open", True)) if launch is None else bool(launch)
+        kc_reset = bool(rrs_cfg.get("keychain_reset", True))
+
+        swap_ok, swap_detail, launched = False, "", False
+        mode = "profile_only"
+        dj = None
+        if wda_base and wda_sid == "5iq-daemon":
+            try:
+                dr = requests.post(
+                    f"{wda_base}/containers/rrs",
+                    json={"bundleId": app["bundle_id"], "prevSlot": prev_slot, "targetSlot": slot_num, "launch": do_launch, "wipeTarget": True, "keychainReset": kc_reset, "profile": profile},
+                    headers={"Connection": "close"},
+                    timeout=15.0,
+                )
+                if dr.status_code == 200:
+                    dj = dr.json()
+            except Exception:
+                pass
+        if dj is None:
+            dj = self._post_daemon_8200(serial, "/containers/rrs", {"bundleId": app["bundle_id"], "prevSlot": prev_slot, "targetSlot": slot_num, "launch": do_launch, "wipeTarget": True, "keychainReset": kc_reset, "profile": profile})
+        if dj and dj.get("ok"):
+            swap_ok = True
+            mode = "5iq_daemon_rrs"
+            swap_detail = str(dj.get("detail") or "SWAPPED_FRESH")
+            launched = bool(dj.get("launched"))
+
+        if not swap_ok:
+            swap_ok, swap_detail = self._ssh_apply_rrs(
+                serial,
+                app["bundle_id"],
+                prev_slot,
+                slot_num,
+                profile=profile,
+                wipe_target=True,
+                keychain_reset=kc_reset,
+            )
+            mode = "ssh_rrs_reset" if swap_ok else "profile_only"
 
         now_s = datetime.now().strftime("%Y-%m-%d %H:%M")
         with self.lock:
@@ -719,8 +793,7 @@ fi
             entry["active_slot"] = slot_num
             self._save()
 
-        do_launch = bool(rrs_cfg.get("auto_open", True)) if launch is None else bool(launch)
-        launched = self._launch_app(serial, app["bundle_id"], wda_base, wda_sid) if do_launch else False
+        launched = launched or (self._launch_app(serial, app["bundle_id"], wda_base, wda_sid) if do_launch else False)
         return {
             "ok": True,
             "action": "reset",
@@ -762,20 +835,28 @@ fi
 
         swap_ok, swap_detail = False, ""
         mode = "wda_only"
+        do_launch = bool(rrs_cfg.get("auto_open", True)) if launch is None else bool(launch)
+        launched = False
+        dj = None
         if wda_base and wda_sid == "5iq-daemon":
             try:
                 dr = requests.post(
-                    f"{wda_base}/containers/switch",
-                    json={"bundleId": app["bundle_id"], "prevSlot": prev_slot, "targetSlot": slot_num, "launch": False},
+                    f"{wda_base}/containers/rrs",
+                    json={"bundleId": app["bundle_id"], "prevSlot": prev_slot, "targetSlot": slot_num, "launch": do_launch, "wipeTarget": False, "keychainReset": False, "profile": profile},
                     headers={"Connection": "close"},
                     timeout=15.0,
                 )
-                if dr.status_code == 200 and dr.json().get("ok"):
-                    swap_ok = True
-                    mode = "5iq_daemon"
-                    swap_detail = str(dr.json().get("detail") or "SWAPPED")
+                if dr.status_code == 200:
+                    dj = dr.json()
             except Exception as e:
                 swap_detail = str(e)[:120]
+        if dj is None:
+            dj = self._post_daemon_8200(serial, "/containers/rrs", {"bundleId": app["bundle_id"], "prevSlot": prev_slot, "targetSlot": slot_num, "launch": do_launch, "wipeTarget": False, "keychainReset": False, "profile": profile})
+        if dj and dj.get("ok"):
+            swap_ok = True
+            mode = "5iq_daemon"
+            swap_detail = str(dj.get("detail") or "SWAPPED")
+            launched = bool(dj.get("launched"))
 
         if not swap_ok:
             swap_ok, swap_detail = self._ssh_apply_rrs(
@@ -804,8 +885,7 @@ fi
             entry["active_slot"] = slot_num
             self._save()
 
-        do_launch = bool(rrs_cfg.get("auto_open", True)) if launch is None else bool(launch)
-        launched = self._launch_app(serial, app["bundle_id"], wda_base, wda_sid) if do_launch else False
+        launched = launched or (self._launch_app(serial, app["bundle_id"], wda_base, wda_sid) if do_launch else False)
         return {
             "ok": True,
             "action": "restore",

@@ -168,8 +168,23 @@ static void kill_app_by_bundle(NSString *bundleId) {
     system(cmd.UTF8String);
 }
 
-static NSDictionary *swap_container_local(NSString *bundleId, int prevSlot, int targetSlot, BOOL launch) {
+static void write_spoof_profile(NSDictionary *profile) {
+    if (!profile || profile.count == 0) return;
+    NSData *data = [NSJSONSerialization dataWithJSONObject:profile options:0 error:nil];
+    if (!data) return;
     NSFileManager *fm = [NSFileManager defaultManager];
+    NSArray *dirs = @[@"/var/mobile/5iQ_Spoof", @"/var/jb/var/mobile/5iQ_Spoof"];
+    for (NSString *dir in dirs) {
+        [fm createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:@{NSFilePosixPermissions: @0755} error:nil];
+        NSString *p = [dir stringByAppendingPathComponent:@"active_profile.json"];
+        [data writeToFile:p atomically:YES];
+        [fm setAttributes:@{NSFilePosixPermissions: @0644} ofItemAtPath:p error:nil];
+    }
+}
+
+static NSDictionary *swap_container_ex(NSString *bundleId, int prevSlot, int targetSlot, BOOL launch, BOOL wipeTarget, BOOL kcReset, NSDictionary *profile) {
+    NSFileManager *fm = [NSFileManager defaultManager];
+    write_spoof_profile(profile);
     NSString *dataDir = find_data_container(bundleId);
     if (!dataDir) {
         return @{@"ok": @NO, @"error": @"App container not found"};
@@ -199,6 +214,19 @@ static NSDictionary *swap_container_local(NSString *bundleId, int prevSlot, int 
     }
 
     NSString *targDir = [NSString stringWithFormat:@"%@/slot_%d", base, targetSlot];
+    if (wipeTarget) {
+        [fm removeItemAtPath:targDir error:nil];
+    }
+    if (kcReset) {
+        NSString *appTag = [[bundleId componentsSeparatedByString:@"."] lastObject] ?: bundleId;
+        NSString *kcCmd = [NSString stringWithFormat:
+            @"PATH=/var/jb/usr/bin:/usr/bin:/bin:$PATH; "
+            @"if command -v sqlite3 >/dev/null 2>&1 && [ -f /var/Keychains/keychain-2.db ]; then "
+            @"sqlite3 /var/Keychains/keychain-2.db \"DELETE FROM genp WHERE agrp LIKE '%%%@%%' OR agrp LIKE '%%%@%%'; DELETE FROM inet WHERE agrp LIKE '%%%@%%'; DELETE FROM cert WHERE agrp LIKE '%%%@%%'; DELETE FROM keys WHERE agrp LIKE '%%%@%%';\" 2>/dev/null; fi",
+            bundleId, appTag, bundleId, bundleId, bundleId];
+        system(kcCmd.UTF8String);
+    }
+
     NSString *detail = @"SWAPPED_FRESH";
     if ([fm fileExistsAtPath:targDir]) {
         for (NSString *sub in subfolders) {
@@ -217,7 +245,6 @@ static NSDictionary *swap_container_local(NSString *bundleId, int prevSlot, int 
         }
     }
 
-    // Ensure mobile ownership (uid 501, gid 501)
     NSString *chownCmd = [NSString stringWithFormat:@"chown -R 501:501 '%@/Documents' '%@/Library' '%@/tmp' 2>/dev/null", dataDir, dataDir, dataDir];
     system(chownCmd.UTF8String);
 
@@ -229,6 +256,10 @@ static NSDictionary *swap_container_local(NSString *bundleId, int prevSlot, int 
         }
     }
     return @{@"ok": @YES, @"detail": detail, @"launched": @(launched)};
+}
+
+static NSDictionary *swap_container_local(NSString *bundleId, int prevSlot, int targetSlot, BOOL launch) {
+    return swap_container_ex(bundleId, prevSlot, targetSlot, launch, NO, NO, nil);
 }
 
 // ---- TCP Server Helpers ----
@@ -291,7 +322,7 @@ static void send_json(int cli, int code, NSDictionary *obj) {
 
 static void handle_http_client(int cli) {
     @autoreleasepool {
-        char buf[8192];
+        char buf[32768];
         ssize_t n = recv(cli, buf, sizeof(buf) - 1, 0);
         if (n <= 0) { close(cli); return; }
         buf[n] = '\0';
@@ -357,6 +388,29 @@ static void handle_http_client(int cli) {
             int targ = [jsonBody[@"targetSlot"] intValue];
             BOOL launch = jsonBody[@"launch"] ? [jsonBody[@"launch"] boolValue] : YES;
             send_json(cli, 200, swap_container_local(bid, prev, targ, launch));
+        } else if ([path isEqualToString:@"/containers/rrs"]) {
+            NSString *bid = jsonBody[@"bundleId"] ?: @"";
+            int prev = [jsonBody[@"prevSlot"] intValue];
+            int targ = [jsonBody[@"targetSlot"] intValue];
+            BOOL launch = jsonBody[@"launch"] ? [jsonBody[@"launch"] boolValue] : YES;
+            BOOL wipe = [jsonBody[@"wipeTarget"] boolValue];
+            BOOL kc = [jsonBody[@"keychainReset"] boolValue];
+            NSDictionary *prof = [jsonBody[@"profile"] isKindOfClass:[NSDictionary class]] ? jsonBody[@"profile"] : nil;
+            send_json(cli, 200, swap_container_ex(bid, prev, targ, launch, wipe, kc, prof));
+        } else if ([path isEqualToString:@"/containers/clear"]) {
+            NSString *bid = jsonBody[@"bundleId"] ?: @"";
+            int slot = [jsonBody[@"slot"] intValue];
+            NSString *targDir = [NSString stringWithFormat:@"/var/mobile/5iQ_Containers/%@/slot_%d", bid, slot];
+            [[NSFileManager defaultManager] removeItemAtPath:targDir error:nil];
+            send_json(cli, 200, @{@"ok": @YES});
+        } else if ([path isEqualToString:@"/launch"]) {
+            NSString *bid = jsonBody[@"bundleId"] ?: @"";
+            BOOL ok = NO;
+            LSApplicationWorkspace *ws = [LSApplicationWorkspace defaultWorkspace];
+            if (bid.length > 0 && [ws respondsToSelector:@selector(openApplicationWithBundleID:)]) {
+                ok = [ws openApplicationWithBundleID:bid];
+            }
+            send_json(cli, 200, @{@"ok": @(ok)});
         } else {
             send_json(cli, 404, @{@"ok": @NO, @"error": @"Not found"});
         }
