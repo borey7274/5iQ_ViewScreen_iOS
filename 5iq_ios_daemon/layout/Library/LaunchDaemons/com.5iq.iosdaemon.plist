@@ -15,8 +15,8 @@
     <key>KeepAlive</key>
     <true/>
     <key>StandardOutPath</key>
-    <string>/var/jb/var/log/5iqdaemon.log</string>
+    <string>/tmp/5iqdaemon.log</string>
     <key>StandardErrorPath</key>
-    <string>/var/jb/var/log/5iqdaemon.err</string>
+    <string>/tmp/5iqdaemon.err</string>
 </dict>
 </plist>
