@@ -6,15 +6,29 @@
 #import <UIKit/UIKit.h>
 #import <CoreGraphics/CoreGraphics.h>
 #import <ImageIO/ImageIO.h>
-#import <IOSurface/IOSurfaceRef.h>
 #import <arpa/inet.h>
 #import <netinet/in.h>
 #import <netinet/tcp.h>
 #import <sys/socket.h>
+#import <sys/wait.h>
+#import <spawn.h>
 #import <dlfcn.h>
 #import <mach/mach_time.h>
 #import <signal.h>
 #import <unistd.h>
+
+extern char **environ;
+
+static void run_sh(const char *cmd) {
+    if (!cmd || !*cmd) return;
+    const char *sh = (access("/var/jb/bin/sh", X_OK) == 0) ? "/var/jb/bin/sh" : "/bin/sh";
+    pid_t pid = 0;
+    const char *argv[] = { sh, "-c", cmd, NULL };
+    if (posix_spawn(&pid, sh, NULL, NULL, (char *const *)argv, environ) == 0 && pid > 0) {
+        int st = 0;
+        waitpid(pid, &st, 0);
+    }
+}
 
 // ---- Private CoreGraphics / QuartzCore / IOKit / BackBoard declarations (dynamically resolved) ----
 typedef struct __IOHIDEvent *IOHIDEventRef;
@@ -29,6 +43,12 @@ static IOHIDEventRef (*pIOHIDEventCreateDigitizerFingerEvent)(
 static IOHIDEventRef (*pIOHIDEventCreateKeyboardEvent)(
     CFAllocatorRef, uint64_t, uint16_t, uint16_t, Boolean, uint32_t) = NULL;
 static void (*pIOHIDEventSetIntegerValue)(IOHIDEventRef, uint32_t, int32_t) = NULL;
+typedef struct __IOSurface *IOSurfaceRef;
+static IOSurfaceRef (*pIOSurfaceCreate)(CFDictionaryRef) = NULL;
+static kern_return_t (*pIOSurfaceLock)(IOSurfaceRef, uint32_t, uint32_t *) = NULL;
+static kern_return_t (*pIOSurfaceUnlock)(IOSurfaceRef, uint32_t, uint32_t *) = NULL;
+static void *(*pIOSurfaceGetBaseAddress)(IOSurfaceRef) = NULL;
+static size_t (*pIOSurfaceGetBytesPerRow)(IOSurfaceRef) = NULL;
 static void (*pCARenderServerRenderDisplay)(kern_return_t, CFStringRef, IOSurfaceRef, int, int) = NULL;
 
 @interface UIScreen (Priv)
@@ -63,6 +83,14 @@ static void init_hid(void) {
     void *qc = dlopen("/System/Library/Frameworks/QuartzCore.framework/QuartzCore", RTLD_LAZY);
     if (qc) {
         pCARenderServerRenderDisplay = dlsym(qc, "CARenderServerRenderDisplay");
+    }
+    void *iosurf = dlopen("/System/Library/Frameworks/IOSurface.framework/IOSurface", RTLD_LAZY);
+    if (iosurf) {
+        pIOSurfaceCreate = dlsym(iosurf, "IOSurfaceCreate");
+        pIOSurfaceLock = dlsym(iosurf, "IOSurfaceLock");
+        pIOSurfaceUnlock = dlsym(iosurf, "IOSurfaceUnlock");
+        pIOSurfaceGetBaseAddress = dlsym(iosurf, "IOSurfaceGetBaseAddress");
+        pIOSurfaceGetBytesPerRow = dlsym(iosurf, "IOSurfaceGetBytesPerRow");
     }
     dlopen("/System/Library/Frameworks/CoreServices.framework/CoreServices", RTLD_LAZY);
     if (pIOHIDEventSystemClientCreate) {
@@ -115,35 +143,36 @@ static void send_key_event(uint16_t page, uint16_t usage) {
 
 // ---- Fast IOSurface Screen Capture -> JPEG ----
 static NSData *capture_screen_jpeg(void) {
+    if (!pIOSurfaceCreate || !pIOSurfaceLock || !pIOSurfaceUnlock || !pIOSurfaceGetBaseAddress || !pIOSurfaceGetBytesPerRow) return nil;
     int w = (int)(g_screenW * g_scale * g_streamScale);
     int h = (int)(g_screenH * g_scale * g_streamScale);
     if (w < 100) w = 375;
     if (h < 100) h = 667;
     int bpr = ((w * 4) + 63) & ~63;
     NSDictionary *props = @{
-        (id)kIOSurfaceWidth: @(w),
-        (id)kIOSurfaceHeight: @(h),
-        (id)kIOSurfaceBytesPerElement: @4,
-        (id)kIOSurfaceBytesPerRow: @(bpr),
-        (id)kIOSurfacePixelFormat: @(0x42475241) // 'BGRA'
+        @"IOSurfaceWidth": @(w),
+        @"IOSurfaceHeight": @(h),
+        @"IOSurfaceBytesPerElement": @4,
+        @"IOSurfaceBytesPerRow": @(bpr),
+        @"IOSurfacePixelFormat": @(0x42475241) // 'BGRA'
     };
-    IOSurfaceRef surf = IOSurfaceCreate((__bridge CFDictionaryRef)props);
+    IOSurfaceRef surf = pIOSurfaceCreate((__bridge CFDictionaryRef)props);
     if (!surf) return nil;
 
     if (pCARenderServerRenderDisplay) {
         pCARenderServerRenderDisplay(0, CFSTR("LCD"), surf, 0, 0);
     }
-    IOSurfaceLock(surf, kIOSurfaceLockReadOnly, NULL);
-    void *base = IOSurfaceGetBaseAddress(surf);
+    pIOSurfaceLock(surf, 1, NULL); // kIOSurfaceLockReadOnly = 1
+    void *base = pIOSurfaceGetBaseAddress(surf);
     CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
     CGContextRef ctx = CGBitmapContextCreate(
-        base, w, h, 8, IOSurfaceGetBytesPerRow(surf), cs,
+        base, w, h, 8, pIOSurfaceGetBytesPerRow(surf), cs,
         kCGBitmapByteOrder32Little | kCGImageAlphaPremultipliedFirst
     );
     CGImageRef cgImg = ctx ? CGBitmapContextCreateImage(ctx) : NULL;
     if (ctx) CGContextRelease(ctx);
     CGColorSpaceRelease(cs);
-    IOSurfaceUnlock(surf, kIOSurfaceLockReadOnly, NULL);
+    pIOSurfaceUnlock(surf, 1, NULL);
     CFRelease(surf);
     if (!cgImg) return nil;
 
@@ -180,7 +209,7 @@ static NSString *find_data_container(NSString *bundleId) {
 static void kill_app_by_bundle(NSString *bundleId) {
     // Simple terminate via pkill -f or killall fallback
     NSString *cmd = [NSString stringWithFormat:@"/var/jb/usr/bin/pkill -9 -f '%@' 2>/dev/null || pkill -9 -f '%@' 2>/dev/null", bundleId, bundleId];
-    system(cmd.UTF8String);
+    run_sh(cmd.UTF8String);
 }
 
 static void write_spoof_profile(NSDictionary *profile) {
@@ -239,7 +268,7 @@ static NSDictionary *swap_container_ex(NSString *bundleId, int prevSlot, int tar
             @"if command -v sqlite3 >/dev/null 2>&1 && [ -f /var/Keychains/keychain-2.db ]; then "
             @"sqlite3 /var/Keychains/keychain-2.db \"DELETE FROM genp WHERE agrp LIKE '%%%@%%' OR agrp LIKE '%%%@%%'; DELETE FROM inet WHERE agrp LIKE '%%%@%%'; DELETE FROM cert WHERE agrp LIKE '%%%@%%'; DELETE FROM keys WHERE agrp LIKE '%%%@%%';\" 2>/dev/null; fi",
             bundleId, appTag, bundleId, bundleId, bundleId];
-        system(kcCmd.UTF8String);
+        run_sh(kcCmd.UTF8String);
     }
 
     NSString *detail = @"SWAPPED_FRESH";
@@ -261,7 +290,7 @@ static NSDictionary *swap_container_ex(NSString *bundleId, int prevSlot, int tar
     }
 
     NSString *chownCmd = [NSString stringWithFormat:@"chown -R 501:501 '%@/Documents' '%@/Library' '%@/tmp' 2>/dev/null", dataDir, dataDir, dataDir];
-    system(chownCmd.UTF8String);
+    run_sh(chownCmd.UTF8String);
 
     BOOL launched = NO;
     if (launch) {

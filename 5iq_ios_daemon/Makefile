@@ -8,7 +8,7 @@ TOOL_NAME = 5iqdaemon
 
 5iqdaemon_FILES = main.m
 5iqdaemon_CFLAGS = -fobjc-arc -O2 -Wno-deprecated-declarations
-5iqdaemon_FRAMEWORKS = Foundation UIKit CoreGraphics QuartzCore ImageIO IOSurface
+5iqdaemon_FRAMEWORKS = Foundation UIKit CoreGraphics QuartzCore ImageIO
 5iqdaemon_CODESIGN_FLAGS = -Sentitlements.plist
 5iqdaemon_INSTALL_PATH = /var/jb/usr/bin
 
