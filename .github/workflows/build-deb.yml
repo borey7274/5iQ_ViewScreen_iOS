@@ -44,10 +44,17 @@ jobs:
           cd 5iq_ios_daemon
           make package FINALPACKAGE=1
 
-      - name: Build 5iQ Change Device App (.deb)
+      - name: Build 5iQ Change Device App (.deb & .ipa)
         run: |
           cd 5iq_change_app
           make package FINALPACKAGE=1
+          APP_DIR=$(find .theos -maxdepth 6 -type d -name "5iQChangeDevice.app" | head -n 1)
+          echo "Found app: $APP_DIR"
+          mkdir -p ../dist_ipa/Payload
+          cp -R "$APP_DIR" ../dist_ipa/Payload/
+          cd ../dist_ipa
+          zip -qry 5iQChangeDevice.ipa Payload
+          ls -lh 5iQChangeDevice.ipa
 
       - name: Collect .deb artifacts
         run: |
@@ -72,6 +79,12 @@ jobs:
         with:
           name: 5iq-change-device-deb
           path: 5iq_change_app/packages/*.deb
+
+      - name: Upload 5iQ Change Device App (.ipa)
+        uses: actions/upload-artifact@v4
+        with:
+          name: 5iq-change-device-ipa
+          path: dist_ipa/5iQChangeDevice.ipa
 
       - name: Upload All .deb Packages
         uses: actions/upload-artifact@v4
