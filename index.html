@@ -207,6 +207,7 @@ body.nonames .badge{display:none}
         </div>
         <div class="row" style="margin-top:6px">
           <button class="btn" style="flex:1" onclick="batchPushFiles()" data-i18n="btn_push">📁 Push File (Multi)</button>
+          <button class="btn" style="flex:1" onclick="openCloneIpa()">🧬 Clone IPA</button>
         </div>
         <div class="row" style="margin-top:8px">
           <input id="ctrl_txt" placeholder="Text or https://..." style="flex:1;background:var(--btn);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:5px 8px;font:inherit">
@@ -373,6 +374,31 @@ body.nonames .badge{display:none}
       <button class="btn sm" onclick="c200CopyUrl()">📋 Copy</button>
       <span id="c200_st" style="color:var(--accent2)"></span>
     </div>
+</div>
+<div id="clone_ov" style="position:fixed;inset:0;z-index:76;background:#0009;display:none;align-items:center;justify-content:center" onpointerdown="if(event.target===this)this.style.display='none'">
+  <div style="width:420px;max-width:94vw;background:var(--pop);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 16px 42px #000a">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <b style="font-size:14px">🧬 Clone IPA (AppSync Unified)</b>
+      <button class="btn sm" onclick="$('clone_ov').style.display='none'">✕</button>
+    </div>
+    <label style="font-size:12px;display:flex;flex-direction:column;gap:4px">Clone Suffix / Bundle ID:
+      <input id="cl_suf" value="c2" placeholder="c2 or com.app.clone2" style="background:var(--btn);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px 8px">
+    </label>
+    <label style="font-size:12px;display:flex;flex-direction:column;gap:4px">New Display Name (optional):
+      <input id="cl_name" placeholder="e.g. TikTok 2" style="background:var(--btn);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px 8px">
+    </label>
+    <label style="font-size:12px;display:flex;flex-direction:column;gap:4px">Min iOS Version (optional, e.g. 15.0):
+      <input id="cl_min" placeholder="Leave blank to keep original" style="background:var(--btn);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px 8px">
+    </label>
+    <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer">
+      <input type="checkbox" id="cl_inst" checked> Auto-install to selected iPhone(s)
+    </label>
+    <div id="cl_st" style="font-size:11.5px;color:var(--accent2);min-height:16px"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn" onclick="$('clone_ov').style.display='none'">Cancel</button>
+      <button class="btn" id="cl_go" style="background:var(--accent);color:#fff;border-color:var(--accent2);font-weight:700" onclick="doCloneIpa()">Pick .ipa &amp; Clone</button>
+    </div>
+  </div>
 </div>
 <div id="foot"></div>
 <script>
@@ -1223,6 +1249,42 @@ function c200CopyUrl(){
   const u=$('c200_url').value; if(!u)return;
   navigator.clipboard?.writeText(u).catch(()=>{});
   $('c200_st').textContent='Copied iPhone Safari URL!';
+}
+function openCloneIpa(){
+  $('cl_st').textContent='';
+  $('clone_ov').style.display='flex';
+}
+async function doCloneIpa(){
+  const btn=$('cl_go');
+  btn.disabled=true;
+  $('cl_st').textContent='Select .ipa file & cloning...';
+  try{
+    const sers=[...sel];
+    const r=await (await fetch('/api/clone_ipa',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        suffix:$('cl_suf').value||'c2',
+        name:$('cl_name').value||'',
+        min_os:$('cl_min').value||'',
+        install:$('cl_inst').checked && sers.length>0,
+        serials:sers
+      })
+    })).json();
+    if(!r.ok){
+      $('cl_st').textContent='Error: '+(r.error||'Failed');
+    }else{
+      $('cl_st').textContent=`Cloned: ${r.filename} (${r.bundle_id}, ${r.size_mb} MB)`;
+      if(r.install_job && r.install_job.ok){
+        $('clone_ov').style.display='none';
+        if(typeof showInstallJob==='function') showInstallJob(r.install_job,'Cloned IPA');
+      }
+    }
+  }catch(e){
+    $('cl_st').textContent='Error: '+e;
+  }finally{
+    btn.disabled=false;
+  }
 }
 (function(){
   const bar=$('c200_drag'), box=$('c200_ov'), frm=$('c200_frame');

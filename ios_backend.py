@@ -1117,6 +1117,28 @@ def make_server(hub: IosStreamHub, html_path: Path) -> ThreadingHTTPServer:
             elif u.path == "/api/containers/ssh_config":
                 cfg = hub.containers.set_ssh_config(user=data.get("user"), password=data.get("password"), port=data.get("port"))
                 self._json({"ok": True, "ssh": {"user": cfg.get("user"), "port": cfg.get("port")}})
+            elif u.path == "/api/clone_ipa":
+                import ipa_cloner
+                ipa_path = str(data.get("ipa_path") or "").strip()
+                if not ipa_path:
+                    paths = hub.pick_apks_cb() if callable(hub.pick_apks_cb) else []
+                    ipa_path = paths[0] if paths else ""
+                if not ipa_path:
+                    self._json({"ok": False, "error": "No IPA selected"})
+                    return
+                res = ipa_cloner.clone_ipa(
+                    ipa_path,
+                    suffix=str(data.get("suffix") or "c2"),
+                    new_name=data.get("name"),
+                    min_os=data.get("min_os"),
+                )
+                if res.get("ok"):
+                    hub.containers.register_custom_app(res["bundle_id"], res["display_name"])
+                if res.get("ok") and data.get("install") and data.get("serials"):
+                    sers = [str(x).strip() for x in data.get("serials", []) if str(x).strip()]
+                    if sers:
+                        res["install_job"] = hub.start_install_job(sers, [res["out_path"]])
+                self._json(res)
             else:
                 self.send_error(404)
 

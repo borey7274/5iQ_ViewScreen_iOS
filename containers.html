@@ -98,11 +98,24 @@ select,input{background:var(--card);color:var(--text);border:1px solid var(--lin
       <span class="badge" id="geo_b" onclick="checkGeo()">📍 Auto</span>
     </div>
     <div class="rrs-cfg hide" id="rrs_cfg">
-      <div class="rrs-grid">
+      <div class="row" style="justify-content:space-between">
+        <div class="seg">
+          <button id="sm_rnd" class="act" onclick="setSpoofMode('random')">🎲 Random Range</button>
+          <button id="sm_sel" onclick="setSpoofMode('select')">🎯 Select Exact</button>
+        </div>
+        <span style="font-size:11px;color:var(--muted)" id="m_cnt">All iPhones</span>
+      </div>
+      <div class="rrs-grid" id="rrs_rnd_box">
         <select id="m_min" onchange="saveRrs()"></select>
         <select id="m_max" onchange="saveRrs()"></select>
         <select id="v_min" onchange="saveRrs()"></select>
         <select id="v_max" onchange="saveRrs()"></select>
+      </div>
+      <div class="rrs-grid" id="rrs_sel_box" style="display:none">
+        <select id="m_fix" onchange="saveRrs()"></select>
+        <select id="v_fix" onchange="saveRrs()"></select>
+      </div>
+      <div class="rrs-grid">
         <select id="loc_pre" onchange="saveRrs()"></select>
         <select id="loc_mod" onchange="saveRrs()">
           <option value="auto">Mode: Auto</option>
@@ -232,10 +245,15 @@ async function loadState(){
     appsEl.appendChild(b);
   }
   const r = d.rrs || {};
+  spoofMode = r.spoof_mode === 'select' ? 'select' : 'random';
+  document.getElementById('m_cnt').textContent = `${(d.models||[]).length} iPhone Models`;
   fillSelect('m_min', d.models || [], r.model_min);
   fillSelect('m_max', d.models || [], r.model_max);
   fillSelect('v_min', d.ios_versions || [], r.ios_min);
   fillSelect('v_max', d.ios_versions || [], r.ios_max);
+  fillSelect('m_fix', d.models || [], r.fixed_model);
+  fillSelect('v_fix', d.ios_versions || [], r.fixed_ios);
+  applySpoofModeUi();
   fillSelect('loc_pre', d.location_presets || [], r.location_preset, true);
   document.getElementById('loc_mod').value = r.location_mode || 'auto';
   const fl = r.spoof_flags || {};
@@ -253,10 +271,25 @@ async function loadState(){
   updateSelInfo();
 }
 
+let spoofMode = 'random';
+function applySpoofModeUi(){
+  document.getElementById('sm_rnd').classList.toggle('act', spoofMode==='random');
+  document.getElementById('sm_sel').classList.toggle('act', spoofMode==='select');
+  document.getElementById('rrs_rnd_box').style.display = spoofMode==='random' ? 'grid' : 'none';
+  document.getElementById('rrs_sel_box').style.display = spoofMode==='select' ? 'grid' : 'none';
+}
+function setSpoofMode(m){
+  spoofMode = m;
+  applySpoofModeUi();
+  saveRrs();
+}
 async function saveRrs(){
   if(!curSerial) return;
   const payload = {
     serial: curSerial,
+    spoof_mode: spoofMode,
+    fixed_model: document.getElementById('m_fix').value,
+    fixed_ios: document.getElementById('v_fix').value,
     model_min: document.getElementById('m_min').value,
     model_max: document.getElementById('m_max').value,
     ios_min: document.getElementById('v_min').value,

@@ -30,18 +30,44 @@ DEFAULT_APPS: list[dict[str, str]] = [
 ]
 
 IOS_MODELS: list[dict] = [
+    {"name": "iPhone 6s", "machine": "iPhone8,1", "board": "N71AP", "w": 375, "h": 667, "scale": 2},
+    {"name": "iPhone 6s Plus", "machine": "iPhone8,2", "board": "N66AP", "w": 414, "h": 736, "scale": 3},
+    {"name": "iPhone SE (1st)", "machine": "iPhone8,4", "board": "N69AP", "w": 320, "h": 568, "scale": 2},
+    {"name": "iPhone 7", "machine": "iPhone9,1", "board": "D10AP", "w": 375, "h": 667, "scale": 2},
+    {"name": "iPhone 7 Plus", "machine": "iPhone9,2", "board": "D11AP", "w": 414, "h": 736, "scale": 3},
+    {"name": "iPhone 8", "machine": "iPhone10,1", "board": "D20AP", "w": 375, "h": 667, "scale": 2},
+    {"name": "iPhone 8 Plus", "machine": "iPhone10,2", "board": "D21AP", "w": 414, "h": 736, "scale": 3},
     {"name": "iPhone X (GSM)", "machine": "iPhone10,6", "board": "D221AP", "w": 375, "h": 812, "scale": 3},
+    {"name": "iPhone XR", "machine": "iPhone11,8", "board": "N841AP", "w": 414, "h": 896, "scale": 2},
+    {"name": "iPhone XS", "machine": "iPhone11,2", "board": "D321AP", "w": 375, "h": 812, "scale": 3},
     {"name": "iPhone XS Max", "machine": "iPhone11,6", "board": "D331pAP", "w": 414, "h": 896, "scale": 3},
+    {"name": "iPhone 11", "machine": "iPhone12,1", "board": "N104AP", "w": 414, "h": 896, "scale": 2},
     {"name": "iPhone 11 Pro", "machine": "iPhone12,3", "board": "D421AP", "w": 375, "h": 812, "scale": 3},
+    {"name": "iPhone 11 Pro Max", "machine": "iPhone12,5", "board": "D431AP", "w": 414, "h": 896, "scale": 3},
+    {"name": "iPhone SE (2nd)", "machine": "iPhone12,8", "board": "D79AP", "w": 375, "h": 667, "scale": 2},
     {"name": "iPhone 12 mini", "machine": "iPhone13,1", "board": "D52gAP", "w": 375, "h": 812, "scale": 3},
     {"name": "iPhone 12", "machine": "iPhone13,2", "board": "D53gAP", "w": 390, "h": 844, "scale": 3},
+    {"name": "iPhone 12 Pro", "machine": "iPhone13,3", "board": "D53pAP", "w": 390, "h": 844, "scale": 3},
+    {"name": "iPhone 12 Pro Max", "machine": "iPhone13,4", "board": "D54pAP", "w": 428, "h": 926, "scale": 3},
+    {"name": "iPhone 13 mini", "machine": "iPhone14,4", "board": "D16AP", "w": 375, "h": 812, "scale": 3},
+    {"name": "iPhone 13", "machine": "iPhone14,5", "board": "D17AP", "w": 390, "h": 844, "scale": 3},
+    {"name": "iPhone 13 Pro", "machine": "iPhone14,2", "board": "D63AP", "w": 390, "h": 844, "scale": 3},
     {"name": "iPhone 13 Pro Max", "machine": "iPhone14,3", "board": "D64AP", "w": 428, "h": 926, "scale": 3},
+    {"name": "iPhone SE (3rd)", "machine": "iPhone14,6", "board": "D49AP", "w": 375, "h": 667, "scale": 2},
     {"name": "iPhone 14", "machine": "iPhone14,7", "board": "D27AP", "w": 390, "h": 844, "scale": 3},
+    {"name": "iPhone 14 Plus", "machine": "iPhone14,8", "board": "D28AP", "w": 428, "h": 926, "scale": 3},
     {"name": "iPhone 14 Pro", "machine": "iPhone15,2", "board": "D73AP", "w": 393, "h": 852, "scale": 3},
+    {"name": "iPhone 14 Pro Max", "machine": "iPhone15,3", "board": "D74AP", "w": 430, "h": 932, "scale": 3},
+    {"name": "iPhone 15", "machine": "iPhone15,4", "board": "D37AP", "w": 393, "h": 852, "scale": 3},
     {"name": "iPhone 15 Plus", "machine": "iPhone15,5", "board": "D38AP", "w": 430, "h": 932, "scale": 3},
     {"name": "iPhone 15 Pro", "machine": "iPhone16,1", "board": "D83AP", "w": 393, "h": 852, "scale": 3},
+    {"name": "iPhone 15 Pro Max", "machine": "iPhone16,2", "board": "D84AP", "w": 430, "h": 932, "scale": 3},
     {"name": "iPhone 16", "machine": "iPhone17,3", "board": "D47AP", "w": 393, "h": 852, "scale": 3},
+    {"name": "iPhone 16 Plus", "machine": "iPhone17,4", "board": "D48AP", "w": 430, "h": 932, "scale": 3},
+    {"name": "iPhone 16 Pro", "machine": "iPhone17,1", "board": "D93AP", "w": 402, "h": 874, "scale": 3},
     {"name": "iPhone 16 Pro Max", "machine": "iPhone17,2", "board": "D94AP", "w": 440, "h": 956, "scale": 3},
+    {"name": "iPhone 17", "machine": "iPhone18,3", "board": "D92AP", "w": 402, "h": 874, "scale": 3},
+    {"name": "iPhone 17 Pro", "machine": "iPhone18,1", "board": "D93pAP", "w": 402, "h": 874, "scale": 3},
     {"name": "iPhone 17 Pro Max", "machine": "iPhone18,2", "board": "D95AP", "w": 440, "h": 956, "scale": 3},
 ]
 
@@ -64,6 +90,9 @@ LOCATION_PRESETS: dict[str, dict] = {
 }
 
 DEFAULT_RRS_CONFIG: dict = {
+    "spoof_mode": "random",       # random | select
+    "fixed_model": "iPhone 15 Pro Max",
+    "fixed_ios": "18.4.1",
     "ios_min": "16.1.2",
     "ios_max": "26.2",
     "model_min": "iPhone X (GSM)",
@@ -158,13 +187,26 @@ class ContainerManager:
             self._save()
             return dict(cfg)
 
-    @staticmethod
-    def resolve_app(app_id: str) -> dict[str, str]:
+    def resolve_app(self, app_id: str) -> dict[str, str]:
         key = (app_id or "facebook").strip().lower()
-        for a in DEFAULT_APPS:
-            if a["id"] == key or a["bundle_id"].lower() == key:
+        for a in DEFAULT_APPS + list(self._db.get("custom_apps") or []):
+            if a["id"].lower() == key or a["bundle_id"].lower() == key:
                 return a
         return {"id": key, "name": app_id, "bundle_id": app_id, "icon": "📱"}
+
+    def register_custom_app(self, bundle_id: str, name: str, icon: str = "🧬") -> dict:
+        bid = (bundle_id or "").strip()
+        if not bid:
+            return {}
+        with self.lock:
+            ca = self._db.setdefault("custom_apps", [])
+            for a in DEFAULT_APPS + ca:
+                if a["bundle_id"].lower() == bid.lower():
+                    return a
+            item = {"id": bid, "name": (name or bid).strip()[:28], "bundle_id": bid, "icon": icon}
+            ca.append(item)
+            self._save()
+            return item
 
     def _dev_entry(self, serial: str) -> dict:
         devs = self._db.setdefault("devices", {})
@@ -191,7 +233,7 @@ class ContainerManager:
         with self.lock:
             dev = self._dev_entry(serial)
             rrs = dev["_rrs"]
-            for k in ("ios_min", "ios_max", "model_min", "model_max", "location_mode", "location_preset"):
+            for k in ("spoof_mode", "fixed_model", "fixed_ios", "ios_min", "ios_max", "model_min", "model_max", "location_mode", "location_preset"):
                 if k in patch and patch[k] is not None:
                     rrs[k] = str(patch[k])
             for k in ("auto_open", "keychain_reset"):
@@ -235,11 +277,13 @@ class ContainerManager:
                 })
         lan_ip = get_lan_ip()
         lan_url = f"http://{lan_ip}:{server_port}/containers?serial={serial}&app={app['id']}" if server_port else ""
+        with self.lock:
+            all_apps = DEFAULT_APPS + list(self._db.get("custom_apps") or [])
         return {
             "ok": True,
             "serial": serial,
             "app": app,
-            "apps": DEFAULT_APPS,
+            "apps": all_apps,
             "active_slot": active_slot,
             "used_count": used_count,
             "max_slots": MAX_SLOTS,
@@ -340,31 +384,37 @@ class ContainerManager:
         return {"ok": False, **LOCATION_PRESETS["us"]}
 
     def _generate_profile(self, rrs_cfg: dict, bundle_id: str, geo: dict | None = None) -> dict:
-        m_names = [m["name"] for m in IOS_MODELS]
-        try:
-            i_lo = m_names.index(rrs_cfg.get("model_min", m_names[0]))
-        except ValueError:
-            i_lo = 0
-        try:
-            i_hi = m_names.index(rrs_cfg.get("model_max", m_names[-1]))
-        except ValueError:
-            i_hi = len(m_names) - 1
-        if i_lo > i_hi:
-            i_lo, i_hi = i_hi, i_lo
-        model = random.choice(IOS_MODELS[i_lo:i_hi + 1])
+        if rrs_cfg.get("spoof_mode") == "select":
+            fname = rrs_cfg.get("fixed_model") or "iPhone 15 Pro Max"
+            model = next((m for m in IOS_MODELS if m["name"] == fname), IOS_MODELS[-1])
+            fios = rrs_cfg.get("fixed_ios") or "18.4.1"
+            ios_ver, build_num = next((v for v in IOS_VERSIONS if v[0] == fios), IOS_VERSIONS[-1])
+        else:
+            m_names = [m["name"] for m in IOS_MODELS]
+            try:
+                i_lo = m_names.index(rrs_cfg.get("model_min", m_names[0]))
+            except ValueError:
+                i_lo = 0
+            try:
+                i_hi = m_names.index(rrs_cfg.get("model_max", m_names[-1]))
+            except ValueError:
+                i_hi = len(m_names) - 1
+            if i_lo > i_hi:
+                i_lo, i_hi = i_hi, i_lo
+            model = random.choice(IOS_MODELS[i_lo:i_hi + 1])
 
-        v_list = [v[0] for v in IOS_VERSIONS]
-        try:
-            v_lo = v_list.index(rrs_cfg.get("ios_min", v_list[0]))
-        except ValueError:
-            v_lo = 0
-        try:
-            v_hi = v_list.index(rrs_cfg.get("ios_max", v_list[-1]))
-        except ValueError:
-            v_hi = len(v_list) - 1
-        if v_lo > v_hi:
-            v_lo, v_hi = v_hi, v_lo
-        ios_ver, build_num = random.choice(IOS_VERSIONS[v_lo:v_hi + 1])
+            v_list = [v[0] for v in IOS_VERSIONS]
+            try:
+                v_lo = v_list.index(rrs_cfg.get("ios_min", v_list[0]))
+            except ValueError:
+                v_lo = 0
+            try:
+                v_hi = v_list.index(rrs_cfg.get("ios_max", v_list[-1]))
+            except ValueError:
+                v_hi = len(v_list) - 1
+            if v_lo > v_hi:
+                v_lo, v_hi = v_hi, v_lo
+            ios_ver, build_num = random.choice(IOS_VERSIONS[v_lo:v_hi + 1])
 
         preset_id = rrs_cfg.get("location_preset", "auto")
         if preset_id == "random":

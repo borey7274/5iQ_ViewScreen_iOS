@@ -17,6 +17,8 @@ static void load_5iq_profile(void) {
         return;
     }
     NSArray *paths = @[
+        [NSString stringWithFormat:@"/var/jb/var/mobile/5iQ_Spoof/profiles/%@.json", bid],
+        [NSString stringWithFormat:@"/var/mobile/5iQ_Spoof/profiles/%@.json", bid],
         @"/var/jb/var/mobile/5iQ_Spoof/active_profile.json",
         @"/var/mobile/5iQ_Spoof/active_profile.json"
     ];
@@ -67,6 +69,24 @@ static int hook_sysctlbyname(const char *name, void *oldp, size_t *oldlenp, void
         }
     }
     return ret;
+}
+
+static CFTypeRef (*orig_MGCopyAnswer)(CFStringRef);
+static CFTypeRef hook_MGCopyAnswer(CFStringRef prop) {
+    if (g_active && g_profile && prop) {
+        NSString *key = (__bridge NSString *)prop;
+        NSString *val = nil;
+        if ([key isEqualToString:@"ProductType"]) val = g_profile[@"hw_machine"];
+        else if ([key isEqualToString:@"HWModelStr"]) val = g_profile[@"hw_model"];
+        else if ([key isEqualToString:@"ProductVersion"]) val = g_profile[@"ios_version"];
+        else if ([key isEqualToString:@"BuildVersion"]) val = g_profile[@"build_number"];
+        else if ([key isEqualToString:@"DeviceName"] || [key isEqualToString:@"UserAssignedDeviceName"]) val = g_profile[@"device_name"];
+        else if ([key isEqualToString:@"SerialNumber"]) val = g_profile[@"serial_num"];
+        if (val.length > 0) {
+            return CFBridgingRetain([val copy]);
+        }
+    }
+    return orig_MGCopyAnswer(prop);
 }
 
 // ---- Objective-C hooks ----
@@ -197,6 +217,10 @@ static int hook_sysctlbyname(const char *name, void *oldp, size_t *oldlenp, void
         if (g_active) {
             MSHookFunction((void *)uname, (void *)hook_uname, (void **)&orig_uname);
             MSHookFunction((void *)sysctlbyname, (void *)hook_sysctlbyname, (void **)&orig_sysctlbyname);
+            void *mgSym = MSFindSymbol(NULL, "_MGCopyAnswer");
+            if (mgSym) {
+                MSHookFunction(mgSym, (void *)hook_MGCopyAnswer, (void **)&orig_MGCopyAnswer);
+            }
             %init;
         }
     }

@@ -217,12 +217,20 @@ static void write_spoof_profile(NSDictionary *profile) {
     NSData *data = [NSJSONSerialization dataWithJSONObject:profile options:0 error:nil];
     if (!data) return;
     NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *bid = [profile[@"target_bundle"] isKindOfClass:[NSString class]] ? profile[@"target_bundle"] : @"";
     NSArray *dirs = @[@"/var/mobile/5iQ_Spoof", @"/var/jb/var/mobile/5iQ_Spoof"];
     for (NSString *dir in dirs) {
         [fm createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:@{NSFilePosixPermissions: @0755} error:nil];
         NSString *p = [dir stringByAppendingPathComponent:@"active_profile.json"];
         [data writeToFile:p atomically:YES];
         [fm setAttributes:@{NSFilePosixPermissions: @0644} ofItemAtPath:p error:nil];
+        if (bid.length > 0) {
+            NSString *pdir = [dir stringByAppendingPathComponent:@"profiles"];
+            [fm createDirectoryAtPath:pdir withIntermediateDirectories:YES attributes:@{NSFilePosixPermissions: @0755} error:nil];
+            NSString *bp = [pdir stringByAppendingPathComponent:[NSString stringWithFormat:@"%@.json", bid]];
+            [data writeToFile:bp atomically:YES];
+            [fm setAttributes:@{NSFilePosixPermissions: @0644} ofItemAtPath:bp error:nil];
+        }
     }
 }
 
