@@ -262,6 +262,7 @@ class ContainerManager:
         bookmark: bool | None = None,
     ) -> dict:
         slot_num = max(1, min(MAX_SLOTS, int(slot_num)))
+        app = self.resolve_app(app_id)
         with self.lock:
             entry = self._dev_app_entry(serial, app_id)
             s = entry["slots"].setdefault(str(slot_num), {"status": "saved", "label": "", "note": "", "bookmark": False, "updated_at": ""})
@@ -275,6 +276,8 @@ class ContainerManager:
                 s["status"] = "saved"
             s["updated_at"] = datetime.now().strftime("%Y-%m-%d %H:%M")
             self._save()
+        if serial:
+            self._post_daemon_8200(serial, "/containers/meta", {"bundleId": app["bundle_id"], "slot": slot_num, "label": label, "note": note}, timeout=2.5)
         return {"ok": True, "slot": slot_num}
 
     # ---------------- GeoIP & Spoof Profile Generation ----------------
@@ -902,14 +905,16 @@ fi
     def clear_slot(self, serial: str, app_id: str, slot_num: int) -> dict:
         slot_num = max(1, min(MAX_SLOTS, int(slot_num)))
         app = self.resolve_app(app_id)
-        tun = self._open_usb_ssh_tunnel(serial)
-        if tun:
-            host, port, stop_cb = tun
-            try:
-                q_bid = shlex.quote(app["bundle_id"])
-                self._run_ssh(host, port, f"rm -rf /var/mobile/5iQ_Containers/{q_bid}/slot_{int(slot_num)}", timeout=10.0)
-            finally:
-                stop_cb()
+        dj = self._post_daemon_8200(serial, "/containers/clear", {"bundleId": app["bundle_id"], "slot": slot_num}, timeout=4.0) if serial else None
+        if not (dj and dj.get("ok")):
+            tun = self._open_usb_ssh_tunnel(serial)
+            if tun:
+                host, port, stop_cb = tun
+                try:
+                    q_bid = shlex.quote(app["bundle_id"])
+                    self._run_ssh(host, port, f"rm -rf /var/mobile/5iQ_Containers/{q_bid}/slot_{int(slot_num)}", timeout=10.0)
+                finally:
+                    stop_cb()
         with self.lock:
             entry = self._dev_app_entry(serial, app["id"])
             entry["slots"].pop(str(slot_num), None)

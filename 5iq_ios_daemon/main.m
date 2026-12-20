@@ -365,6 +365,142 @@ static void send_json(int cli, int code, NSDictionary *obj) {
     if (body.length > 0) send(cli, body.bytes, body.length, 0);
 }
 
+static void send_html(int cli, NSString *html) {
+    NSData *body = [html dataUsingEncoding:NSUTF8StringEncoding] ?: [NSData data];
+    char hdr[256];
+    int n = snprintf(hdr, sizeof(hdr),
+        "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: %lu\r\nConnection: close\r\n\r\n",
+        (unsigned long)body.length);
+    send(cli, hdr, n, 0);
+    if (body.length > 0) send(cli, body.bytes, body.length, 0);
+}
+
+static NSLock *g_dbLock = nil;
+static NSString *const kSlotsDbPath = @"/var/mobile/5iQ_Spoof/slots_db.json";
+
+static NSMutableDictionary *load_slots_db(void) {
+    if (!g_dbLock) g_dbLock = [[NSLock alloc] init];
+    [g_dbLock lock];
+    NSMutableDictionary *db = nil;
+    NSData *d = [NSData dataWithContentsOfFile:kSlotsDbPath];
+    if (d) {
+        id obj = [NSJSONSerialization JSONObjectWithData:d options:NSJSONReadingMutableContainers error:nil];
+        if ([obj isKindOfClass:[NSMutableDictionary class]]) db = obj;
+    }
+    if (!db) db = [NSMutableDictionary dictionary];
+    [g_dbLock unlock];
+    return db;
+}
+
+static void save_slots_db(NSDictionary *db) {
+    if (!g_dbLock) g_dbLock = [[NSLock alloc] init];
+    [g_dbLock lock];
+    [[NSFileManager defaultManager] createDirectoryAtPath:@"/var/mobile/5iQ_Spoof" withIntermediateDirectories:YES attributes:nil error:nil];
+    NSData *d = [NSJSONSerialization dataWithJSONObject:db options:0 error:nil];
+    if (d) [d writeToFile:kSlotsDbPath atomically:YES];
+    [g_dbLock unlock];
+}
+
+static NSDictionary *generate_device_profile(NSString *bundleId, NSString *locPreset) {
+    NSArray *models = @[
+        @{@"name": @"iPhone X (GSM)", @"machine": @"iPhone10,6", @"board": @"D221AP"},
+        @{@"name": @"iPhone XS Max", @"machine": @"iPhone11,6", @"board": @"D331pAP"},
+        @{@"name": @"iPhone 12", @"machine": @"iPhone13,2", @"board": @"D53gAP"},
+        @{@"name": @"iPhone 13 Pro Max", @"machine": @"iPhone14,3", @"board": @"D64AP"},
+        @{@"name": @"iPhone 14 Pro", @"machine": @"iPhone15,2", @"board": @"D73AP"},
+        @{@"name": @"iPhone 15 Pro", @"machine": @"iPhone16,1", @"board": @"D83AP"},
+        @{@"name": @"iPhone 16 Pro Max", @"machine": @"iPhone17,2", @"board": @"D94AP"},
+        @{@"name": @"iPhone 17 Pro Max", @"machine": @"iPhone18,2", @"board": @"D95AP"}
+    ];
+    NSArray *iosVers = @[
+        @[@"16.3", @"20D47"], @[@"16.7.2", @"20H115"],
+        @[@"17.4.2", @"21E236"], @[@"17.6.1", @"21G93"],
+        @[@"18.4.1", @"22E252"], @[@"18.7.2", @"22H124"],
+        @[@"26.1.2", @"23B101"]
+    ];
+    NSDictionary *locs = @{
+        @"vn": @{@"lat": @21.0285, @"lon": @105.8542, @"cc": @"VN", @"tz": @"Asia/Ho_Chi_Minh", @"loc": @"vi_VN", @"car": @"Viettel"},
+        @"us": @{@"lat": @40.7128, @"lon": @-74.0060, @"cc": @"US", @"tz": @"America/New_York", @"loc": @"en_US", @"car": @"T-Mobile"},
+        @"de": @{@"lat": @51.3397, @"lon": @12.3731, @"cc": @"DE", @"tz": @"Europe/Berlin", @"loc": @"de_DE", @"car": @"O2 DE"},
+        @"kr": @{@"lat": @37.5665, @"lon": @126.9780, @"cc": @"KR", @"tz": @"Asia/Seoul", @"loc": @"ko_KR", @"car": @"SK Telecom"},
+        @"jp": @{@"lat": @35.6762, @"lon": @139.6503, @"cc": @"JP", @"tz": @"Asia/Tokyo", @"loc": @"ja_JP", @"car": @"Docomo"}
+    };
+    NSDictionary *m = models[arc4random_uniform((uint32_t)models.count)];
+    NSArray *iv = iosVers[arc4random_uniform((uint32_t)iosVers.count)];
+    NSString *lk = locPreset ?: @"us";
+    if ([lk isEqualToString:@"random"] || [lk isEqualToString:@"auto"]) {
+        NSArray *keys = locs.allKeys;
+        lk = keys[arc4random_uniform((uint32_t)keys.count)];
+    }
+    NSDictionary *loc = locs[lk] ?: locs[@"us"];
+    BOOL locOn = ![locPreset isEqualToString:@"off"];
+    return @{
+        @"enabled": @YES,
+        @"target_bundle": bundleId ?: @"",
+        @"model_name": m[@"name"],
+        @"hw_machine": m[@"machine"],
+        @"hw_model": m[@"board"],
+        @"ios_version": iv[0],
+        @"build_number": iv[1],
+        @"device_name": [NSString stringWithFormat:@"iPhone-%u", 1000 + arc4random_uniform(9000)],
+        @"idfv": [[[NSUUID UUID] UUIDString] uppercaseString],
+        @"idfa": [[[NSUUID UUID] UUIDString] uppercaseString],
+        @"carrier": loc[@"car"],
+        @"locale": loc[@"loc"],
+        @"timezone": loc[@"tz"],
+        @"location_enabled": @(locOn),
+        @"location_mode": @"auto",
+        @"lat": loc[@"lat"],
+        @"lon": loc[@"lon"],
+        @"countryCode": loc[@"cc"]
+    };
+}
+
+static NSString *ondevice_rrs_html(void) {
+    return @"<!DOCTYPE html><html><head><meta charset='utf-8'>"
+    "<meta name='viewport' content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover'>"
+    "<meta name='apple-mobile-web-app-capable' content='yes'>"
+    "<meta name='apple-mobile-web-app-title' content='5iQ ChangeDevice'>"
+    "<title>5iQ Change Device (On-Phone)</title>"
+    "<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;background:#0b0e14;color:#f0f4f8;font-family:-apple-system,sans-serif;height:100dvh;display:flex;flex-direction:column}"
+    ".top{padding:10px;background:#131822;border-bottom:1px solid #293244;display:flex;flex-direction:column;gap:8px}"
+    ".apps{display:flex;gap:6px;overflow-x:auto}.app{flex:0 0 auto;background:#1b2230;color:#94a3b8;border:1px solid #293244;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700}"
+    ".app.act{background:#f5c542;color:#111;border-color:#f5c542}"
+    ".row{display:flex;gap:8px;align-items:center}select,input{background:#1b2230;color:#fff;border:1px solid #293244;border-radius:8px;padding:7px 9px;font-size:12.5px}"
+    ".rst{flex:1;background:linear-gradient(135deg,#ea580c,#f97316);color:#fff;border:none;border-radius:10px;padding:10px;font-weight:800;font-size:13px}"
+    ".res{flex:1;background:linear-gradient(135deg,#1d4ed8,#3b82f6);color:#fff;border:none;border-radius:10px;padding:10px;font-weight:800;font-size:13px}"
+    ".grid{flex:1;overflow-y:auto;padding:8px;display:grid;grid-template-columns:repeat(8,1fr);gap:5px;align-content:start}"
+    ".s{aspect-ratio:1/1;background:#1e2533;border:1.5px solid #334155;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;position:relative}"
+    ".s.saved{background:#163628;border-color:#2ecc71;color:#86efac}.s.act{background:#1d4ed8;border-color:#f5c542;color:#fff}.s.sel{outline:2px solid #fff}"
+    ".bot{padding:10px;background:#131822;border-top:1px solid #293244;display:flex;flex-direction:column;gap:6px}"
+    ".btn{background:#1b2230;color:#fff;border:1px solid #293244;border-radius:8px;padding:8px;font-weight:700;font-size:12px;flex:1}"
+    "</style></head><body>"
+    "<div class='top'><div class='row'><b>📱 5iQ Change Device</b><span style='flex:1'></span><select id='loc'><option value='auto'>📍 Auto</option><option value='vn'>🇻🇳 VN</option><option value='us'>🇺🇸 US</option><option value='de'>🇩🇪 DE</option><option value='kr'>🇰🇷 KR</option><option value='jp'>🇯🇵 JP</option><option value='off'>🚫 Real GPS</option></select></div>"
+    "<div class='apps' id='apps'></div>"
+    "<div class='row'><button class='rst' onclick='doRRS(true)'>⚡ RESET (New)</button><button class='res' onclick='doRRS(false)'>▶ RESTORE</button></div></div>"
+    "<div class='grid' id='grid'></div>"
+    "<div class='bot'><div class='row'><span id='info' style='font-size:12px;font-weight:700'>Slot #1</span><span id='prof' style='font-size:11px;color:#93c5fd;margin-left:auto'></span></div>"
+    "<div class='row'><input id='lbl' placeholder='Label / Note...' style='flex:1'><button class='btn' style='flex:0 0 70px;background:#f5c542;color:#111' onclick='saveLbl()'>💾 Save</button><button class='btn' style='flex:0 0 60px;background:#3b181c;color:#fca5a5' onclick='clr()'>🗑</button></div>"
+    "<div id='st' style='font-size:11px;color:#94a3b8'>Ready (On-Device Mode)</div></div>"
+    "<script>"
+    "const APPS=[{id:'com.facebook.Facebook',n:'📘 FB'},{id:'com.facebook.Messenger',n:'💬 Msg'},{id:'com.toyopagroup.picaboo',n:'👻 Snap'},{id:'com.burbn.instagram',n:'📸 IG'},{id:'com.zhiliaoapp.musically',n:'🎵 TikTok'},{id:'com.google.chrome.ios',n:'🌐 Chrome'},{id:'com.finalwire.aida64',n:'🔧 AIDA64'}];"
+    "let bid=APPS[0].id, sel=1, prev=0, data={};"
+    "async function api(u,b){const r=await fetch(u,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{});return r.json();}"
+    "async function load(){data=await api('/containers/state?bundleId='+encodeURIComponent(bid));prev=data.active_slot||0;render();}"
+    "function render(){const ae=document.getElementById('apps');ae.innerHTML='';for(const a of APPS){const b=document.createElement('button');b.className='app'+(a.id===bid?' act':'');b.textContent=a.n;b.onclick=()=>{bid=a.id;load();};ae.appendChild(b);}"
+    "const g=document.getElementById('grid');g.innerHTML='';const sl=data.slots||{};"
+    "for(let i=1;i<=200;i++){const s=sl[String(i)]||{};const d=document.createElement('div');d.className='s'+(i===prev?' act':(s.status==='saved'||s.exists?' saved':''))+(i===sel?' sel':'');d.textContent=i;d.onclick=()=>{sel=i;render();};g.appendChild(d);}"
+    "const cur=sl[String(sel)]||{};document.getElementById('info').textContent='Slot #'+sel+(i===prev?' • ACTIVE':'');document.getElementById('lbl').value=cur.label||'';"
+    "const p=cur.profile||{};document.getElementById('prof').textContent=p.model_name?(p.model_name+' iOS '+p.ios_version+' '+(p.countryCode||'')):'Empty';}"
+    "async function doRRS(wipe){document.getElementById('st').textContent=(wipe?'Resetting':'Restoring')+' Slot #'+sel+'...';"
+    "const r=await api('/containers/rrs',{bundleId:bid,prevSlot:prev,targetSlot:sel,launch:true,wipeTarget:wipe,keychainReset:wipe,locPreset:document.getElementById('loc').value});"
+    "document.getElementById('st').textContent=(r.ok?'Done: '+(r.profile?.model_name||'')+' '+(r.detail||''):r.error);await load();}"
+    "async function saveLbl(){await api('/containers/meta',{bundleId:bid,slot:sel,label:document.getElementById('lbl').value});document.getElementById('st').textContent='Saved #'+sel;await load();}"
+    "async function clr(){await api('/containers/clear',{bundleId:bid,slot:sel});document.getElementById('st').textContent='Cleared #'+sel;await load();}"
+    "load();"
+    "</script></body></html>";
+}
+
 static void handle_http_client(int cli) {
     @autoreleasepool {
         char buf[32768];
@@ -388,7 +524,9 @@ static void handle_http_client(int cli) {
             if ([parsed isKindOfClass:[NSDictionary class]]) jsonBody = parsed;
         }
 
-        if ([path isEqualToString:@"/status"]) {
+        if ([path isEqualToString:@"/"] || [path isEqualToString:@"/ui"]) {
+            send_html(cli, ondevice_rrs_html());
+        } else if ([path isEqualToString:@"/status"]) {
             send_json(cli, 200, @{
                 @"daemon": @"5iq",
                 @"version": @"1.0.0",
@@ -433,20 +571,94 @@ static void handle_http_client(int cli) {
             int targ = [jsonBody[@"targetSlot"] intValue];
             BOOL launch = jsonBody[@"launch"] ? [jsonBody[@"launch"] boolValue] : YES;
             send_json(cli, 200, swap_container_local(bid, prev, targ, launch));
+        } else if ([path hasPrefix:@"/containers/state"]) {
+            NSString *bid = @"com.facebook.Facebook";
+            NSRange qr = [path rangeOfString:@"bundleId="];
+            if (qr.location != NSNotFound) {
+                bid = [[path substringFromIndex:qr.location + qr.length] stringByRemovingPercentEncoding] ?: bid;
+            }
+            NSMutableDictionary *db = load_slots_db();
+            NSMutableDictionary *appEntry = [db[bid] isKindOfClass:[NSDictionary class]] ? [db[bid] mutableCopy] : [NSMutableDictionary dictionary];
+            NSMutableDictionary *slots = [appEntry[@"slots"] isKindOfClass:[NSDictionary class]] ? [appEntry[@"slots"] mutableCopy] : [NSMutableDictionary dictionary];
+            NSFileManager *fm = [NSFileManager defaultManager];
+            NSString *base = [NSString stringWithFormat:@"/var/mobile/5iQ_Containers/%@", bid];
+            for (int i = 1; i <= 200; i++) {
+                NSString *k = [NSString stringWithFormat:@"%d", i];
+                NSString *sd = [NSString stringWithFormat:@"%@/slot_%d", base, i];
+                if ([fm fileExistsAtPath:sd]) {
+                    NSMutableDictionary *cur = [slots[k] isKindOfClass:[NSDictionary class]] ? [slots[k] mutableCopy] : [NSMutableDictionary dictionary];
+                    cur[@"exists"] = @YES;
+                    if (!cur[@"status"]) cur[@"status"] = @"saved";
+                    slots[k] = cur;
+                }
+            }
+            send_json(cli, 200, @{@"ok": @YES, @"bundleId": bid, @"active_slot": appEntry[@"active_slot"] ?: @0, @"slots": slots});
+        } else if ([path isEqualToString:@"/containers/meta"]) {
+            NSString *bid = jsonBody[@"bundleId"] ?: @"com.facebook.Facebook";
+            int slot = MAX(1, MIN(200, [jsonBody[@"slot"] intValue]));
+            NSMutableDictionary *db = load_slots_db();
+            NSMutableDictionary *appEntry = [db[bid] isKindOfClass:[NSDictionary class]] ? [db[bid] mutableCopy] : [NSMutableDictionary dictionary];
+            NSMutableDictionary *slots = [appEntry[@"slots"] isKindOfClass:[NSDictionary class]] ? [appEntry[@"slots"] mutableCopy] : [NSMutableDictionary dictionary];
+            NSString *k = [NSString stringWithFormat:@"%d", slot];
+            NSMutableDictionary *cur = [slots[k] isKindOfClass:[NSDictionary class]] ? [slots[k] mutableCopy] : [NSMutableDictionary dictionary];
+            if (jsonBody[@"label"]) cur[@"label"] = jsonBody[@"label"];
+            if (jsonBody[@"note"]) cur[@"note"] = jsonBody[@"note"];
+            if (!cur[@"status"]) cur[@"status"] = @"saved";
+            slots[k] = cur;
+            appEntry[@"slots"] = slots;
+            db[bid] = appEntry;
+            save_slots_db(db);
+            send_json(cli, 200, @{@"ok": @YES});
         } else if ([path isEqualToString:@"/containers/rrs"]) {
             NSString *bid = jsonBody[@"bundleId"] ?: @"";
             int prev = [jsonBody[@"prevSlot"] intValue];
-            int targ = [jsonBody[@"targetSlot"] intValue];
+            int targ = MAX(1, MIN(200, [jsonBody[@"targetSlot"] intValue]));
             BOOL launch = jsonBody[@"launch"] ? [jsonBody[@"launch"] boolValue] : YES;
             BOOL wipe = [jsonBody[@"wipeTarget"] boolValue];
             BOOL kc = [jsonBody[@"keychainReset"] boolValue];
             NSDictionary *prof = [jsonBody[@"profile"] isKindOfClass:[NSDictionary class]] ? jsonBody[@"profile"] : nil;
-            send_json(cli, 200, swap_container_ex(bid, prev, targ, launch, wipe, kc, prof));
+            NSMutableDictionary *db = load_slots_db();
+            NSMutableDictionary *appEntry = [db[bid] isKindOfClass:[NSDictionary class]] ? [db[bid] mutableCopy] : [NSMutableDictionary dictionary];
+            NSMutableDictionary *slots = [appEntry[@"slots"] isKindOfClass:[NSDictionary class]] ? [appEntry[@"slots"] mutableCopy] : [NSMutableDictionary dictionary];
+            NSString *tk = [NSString stringWithFormat:@"%d", targ];
+            NSMutableDictionary *tSlot = [slots[tk] isKindOfClass:[NSDictionary class]] ? [slots[tk] mutableCopy] : [NSMutableDictionary dictionary];
+            if (!prof) {
+                if (!wipe && [tSlot[@"profile"] isKindOfClass:[NSDictionary class]]) {
+                    prof = tSlot[@"profile"];
+                } else {
+                    prof = generate_device_profile(bid, jsonBody[@"locPreset"] ?: @"auto");
+                }
+            }
+            NSMutableDictionary *res = [swap_container_ex(bid, prev, targ, launch, wipe, kc, prof) mutableCopy];
+            if ([res[@"ok"] boolValue]) {
+                if (prev > 0 && prev != targ) {
+                    NSString *pk = [NSString stringWithFormat:@"%d", prev];
+                    NSMutableDictionary *pSlot = [slots[pk] isKindOfClass:[NSDictionary class]] ? [slots[pk] mutableCopy] : [NSMutableDictionary dictionary];
+                    pSlot[@"status"] = @"saved";
+                    slots[pk] = pSlot;
+                }
+                tSlot[@"status"] = @"active";
+                tSlot[@"profile"] = prof;
+                slots[tk] = tSlot;
+                appEntry[@"active_slot"] = @(targ);
+                appEntry[@"slots"] = slots;
+                db[bid] = appEntry;
+                save_slots_db(db);
+                res[@"profile"] = prof;
+            }
+            send_json(cli, 200, res);
         } else if ([path isEqualToString:@"/containers/clear"]) {
             NSString *bid = jsonBody[@"bundleId"] ?: @"";
             int slot = [jsonBody[@"slot"] intValue];
             NSString *targDir = [NSString stringWithFormat:@"/var/mobile/5iQ_Containers/%@/slot_%d", bid, slot];
             [[NSFileManager defaultManager] removeItemAtPath:targDir error:nil];
+            NSMutableDictionary *db = load_slots_db();
+            NSMutableDictionary *appEntry = [db[bid] isKindOfClass:[NSDictionary class]] ? [db[bid] mutableCopy] : [NSMutableDictionary dictionary];
+            NSMutableDictionary *slots = [appEntry[@"slots"] isKindOfClass:[NSDictionary class]] ? [appEntry[@"slots"] mutableCopy] : [NSMutableDictionary dictionary];
+            [slots removeObjectForKey:[NSString stringWithFormat:@"%d", slot]];
+            appEntry[@"slots"] = slots;
+            db[bid] = appEntry;
+            save_slots_db(db);
             send_json(cli, 200, @{@"ok": @YES});
         } else if ([path isEqualToString:@"/launch"]) {
             NSString *bid = jsonBody[@"bundleId"] ?: @"";
